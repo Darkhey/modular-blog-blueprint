@@ -2,6 +2,7 @@
 import { Helmet } from 'react-helmet-async';
 import { BlogPost } from '@/hooks/useBlogPosts';
 import { siteConfig } from '@/config/site.config';
+import { getArticleLinkPreview } from '@/data/articleLinkPreviews';
 
 interface BlogPostSEOProps {
   post: BlogPost;
@@ -15,6 +16,7 @@ const BlogPostSEO = ({ post, canonicalUrl }: BlogPostSEOProps) => {
   const rawImage = post.hero_image_url || post.cover_url || `${siteConfig.siteUrl}/favicon.svg`;
   const image = new URL(rawImage, siteConfig.siteUrl).href;
   const publisherLogo = `${siteConfig.siteUrl}/logo.png`;
+  const linkPreview = getArticleLinkPreview(post.slug);
   
   // Calculate word count for reading time estimate
   const wordCount = post.content?.split(/\s+/).length || 0;
@@ -120,6 +122,11 @@ const BlogPostSEO = ({ post, canonicalUrl }: BlogPostSEOProps) => {
       <meta property="og:type" content="article" />
       <meta property="og:url" content={canonicalUrl} />
       <meta property="og:image" content={image} />
+      {linkPreview && <meta property="og:video" content={linkPreview.url} />}
+      {linkPreview && <meta property="og:video:secure_url" content={linkPreview.url} />}
+      {linkPreview && <meta property="og:video:type" content={linkPreview.type} />}
+      {linkPreview && <meta property="og:video:width" content={String(linkPreview.width)} />}
+      {linkPreview && <meta property="og:video:height" content={String(linkPreview.height)} />}
       <meta property="og:locale" content="de_DE" />
       <meta property="og:site_name" content={siteConfig.projectName} />
       <meta property="article:published_time" content={post.published_at} />

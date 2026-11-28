@@ -24,6 +24,17 @@
 
     <!-- Open Graph Meta Tags (Fallbacks; Titel/Beschreibung/URL pro Route via Helmet) -->
     <meta property="og:type" content="website" />
+    <!-- Article preview fallback; Helmet and postbuild scope it to the matching article. -->
+    <meta property="og:video" content="https://modular-blog-blueprint.lovable.app/__l5e/assets-v1/dd8dbc04-0263-450d-8b8e-cdc626bec38f/og-preview.mp4" data-rh="true" />
+    <meta property="og:video:secure_url" content="https://modular-blog-blueprint.lovable.app/__l5e/assets-v1/dd8dbc04-0263-450d-8b8e-cdc626bec38f/og-preview.mp4" data-rh="true" />
+    <meta property="og:video:type" content="video/mp4" data-rh="true" />
+    <meta property="og:video:width" content="1200" data-rh="true" />
+    <meta property="og:video:height" content="630" data-rh="true" />
+    <script>
+      if (location.pathname.replace(/\/$/, '') !== '/blog/in-eigener-sache-handwerker-online-erkennen') {
+        document.querySelectorAll('meta[property^="og:video"]').forEach(function (tag) { tag.remove(); });
+      }
+    </script>
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:locale" content="de_DE" />

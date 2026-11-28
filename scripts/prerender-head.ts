@@ -11,6 +11,7 @@ import { resolve, join } from 'path';
 import { routeMeta } from './routeMeta';
 import { loadLocalPosts } from './localPosts';
 import { staticArticleBody, staticHomepageBody } from '../src/lib/staticContent';
+import { getArticleLinkPreview } from '../src/data/articleLinkPreviews';
 
 const BASE_URL = 'https://sanierenundsparen.de';
 const DIST = resolve(process.env.PRERENDER_OUTPUT_DIR || 'dist');
@@ -97,6 +98,22 @@ function buildHtml(template: string, meta: PageMeta) {
     if (!html.includes(`<meta ${selector}`)) {
       html = html.replace('</head>', `  ${tag}\n  </head>`);
     }
+  }
+
+  // Never carry the shared template's article video onto unrelated routes.
+  html = html.replace(/<meta\b[^>]*property="og:video(?::[^"]*)?"[^>]*>\s*/g, '');
+  const preview = meta.path.startsWith('/blog/')
+    ? getArticleLinkPreview(meta.path.slice('/blog/'.length))
+    : undefined;
+  if (preview) {
+    const tags = [
+      ['og:video', preview.url],
+      ['og:video:secure_url', preview.url],
+      ['og:video:type', preview.type],
+      ['og:video:width', String(preview.width)],
+      ['og:video:height', String(preview.height)],
+    ].map(([property, content]) => `<meta property="${property}" content="${escapeHtml(content)}" data-rh="true" />`).join('\n');
+    html = html.replace('</head>', `${tags}\n</head>`);
   }
 
   if (meta.image) {
