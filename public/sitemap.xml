@@ -456,6 +456,12 @@
     <priority>0.2</priority>
   </url>
   <url>
+    <loc>https://sanierenundsparen.de/blog/solar-hydro-speicher-wasserstoff-strom-kopplung-2026</loc>
+    <lastmod>2026-11-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://sanierenundsparen.de/blog/foerderung-hybrid-waermepumpe-pvt-kollektoren-2026</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
@@ -1698,13 +1704,13 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sanierenundsparen.de/blog/grauwasser-recycling-2025</loc>
+    <loc>https://sanierenundsparen.de/blog/infrarotheizung-altbau-2025</loc>
     <lastmod>2025-06-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sanierenundsparen.de/blog/infrarotheizung-altbau-2025</loc>
+    <loc>https://sanierenundsparen.de/blog/grauwasser-recycling-2025</loc>
     <lastmod>2025-06-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -1746,14 +1752,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sanierenundsparen.de/blog/effektive-daemmung-ratgeber</loc>
-    <lastmod>2025-06-14</lastmod>
+    <loc>https://sanierenundsparen.de/blog/zellulosedaemmung-nachhaltig-daemmen</loc>
+    <lastmod>2025-06-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sanierenundsparen.de/blog/zellulosedaemmung-nachhaltig-daemmen</loc>
-    <lastmod>2025-06-15</lastmod>
+    <loc>https://sanierenundsparen.de/blog/effektive-daemmung-ratgeber</loc>
+    <lastmod>2025-06-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1812,26 +1818,26 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sanierenundsparen.de/blog/heizung-altbau-optionen-foerderung-2025</loc>
-    <lastmod>2025-06-14</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://sanierenundsparen.de/blog/fenstermaterialien-vergleich-kunststoff-holz-alu</loc>
     <lastmod>2025-06-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sanierenundsparen.de/blog/photovoltaik-anlagen-kompletter-ratgeber-2024</loc>
-    <lastmod>2025-06-15</lastmod>
+    <loc>https://sanierenundsparen.de/blog/heizung-altbau-optionen-foerderung-2025</loc>
+    <lastmod>2025-06-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://sanierenundsparen.de/blog/beg-foerderung-2024</loc>
     <lastmod>2025-06-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sanierenundsparen.de/blog/photovoltaik-anlagen-kompletter-ratgeber-2024</loc>
+    <lastmod>2025-06-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
