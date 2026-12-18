@@ -23,6 +23,7 @@ export type Database = {
           short_bio: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -51,6 +52,7 @@ export type Database = {
           slug: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string | null
@@ -84,6 +86,7 @@ export type Database = {
           post_title: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           created_at?: string
@@ -118,6 +121,7 @@ export type Database = {
           rating: number
           user_fingerprint: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -147,6 +151,7 @@ export type Database = {
           post_id: string
           tag_id: string
         }
+        ComputedFields: never
         Insert: {
           post_id: string
           tag_id: string
@@ -215,6 +220,7 @@ export type Database = {
           video_url: string | null
           view_count: number | null
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           category_id?: string | null
@@ -323,6 +329,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -343,6 +350,7 @@ export type Database = {
           email: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -363,6 +371,7 @@ export type Database = {
           role: string | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -393,6 +402,7 @@ export type Database = {
           query: string | null
           synced_at: string
         }
+        ComputedFields: never
         Insert: {
           clicks?: number
           ctr?: number
@@ -426,7 +436,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_current_user_role: { Args: never; Returns: string }
+      get_current_user_role: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       increment_post_view: { Args: { post_slug: string }; Returns: undefined }
     }
     Enums: {
