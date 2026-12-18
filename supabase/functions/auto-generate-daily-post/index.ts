@@ -2,6 +2,7 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { buildSystemPrompt, parseAiJson, buildInsertRow, normalizeFaq } from "../_shared/blogPrompt.ts";
 import {
+  ALLOWED_ROUTES,
   estimateReadTime,
   sanitizeInternalLinks,
   syncHeadingsAndToc,
@@ -9,13 +10,26 @@ import {
 } from "../_shared/contentStructure.ts";
 
 import { resolveHeroImage } from "../_shared/heroImage.ts";
+import { ARTICLE_MODEL, generateText } from "../_shared/claude.ts";
+import {
+  assembleElements,
+  attachInteractiveElements,
+  buildWidgetSystemPrompt,
+  buildWidgetUserPrompt,
+  interactivePromptBlock,
+  isFinished,
+  isPending,
+  normalizeBriefs,
+  parseWidgetResponse,
+  type StoredInteractive,
+} from "../_shared/interactiveElements.ts";
 
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 const UNSPLASH_ACCESS_KEY = Deno.env.get("UNSPLASH_ACCESS_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
 
-const MODEL = "google/gemini-3-flash-preview";
+const MODEL = ARTICLE_MODEL;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -123,45 +137,77 @@ async function pickFocusKeyword(supabase: any, topicName: string, existingPosts:
 }
 
 async function callModel(systemPrompt: string, userPrompt: string) {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${LOVABLE_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-      temperature: 0.85,
-    }),
-  });
+  return parseAiJson(await generateText(systemPrompt, userPrompt));
+}
 
-  if (!res.ok) {
-    const errText = await res.text();
-    if (res.status === 429) {
-      const e = new Error("Rate-Limit erreicht – bitte später erneut versuchen.");
-      (e as any).code = "rate_limited";
-      throw e;
-    }
-    if (res.status === 402) {
-      const e = new Error(
-        "Guthaben aufgebraucht: Bitte Credits im Lovable-Workspace aufladen, sonst pausiert der Auto-Pilot.",
-      );
-      (e as any).code = "credits_exhausted";
-      throw e;
-    }
-    const e = new Error(`AI Gateway Fehler (${res.status}): ${errText.slice(0, 500)}`);
-    (e as any).code = "gateway_error";
-    throw e;
+/**
+ * Second step: programs the planned interactive elements of one article and
+ * stores the validated code. Runs as its own invocation so the article itself
+ * is already published and a slow or failed run never blocks it.
+ */
+async function programInteractiveElements(supabase: any, slug: string | null) {
+  let query = supabase
+    .from("blog_posts")
+    .select("id, slug, title, content, interactive_elements")
+    .not("interactive_elements", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(60);
+  if (slug) query = query.eq("slug", slug);
+  const { data: posts, error } = await query;
+  if (error) throw new Error("Error fetching posts: " + error.message);
+
+  const post = (posts || []).find(
+    (p: any) => Array.isArray(p.interactive_elements) && p.interactive_elements.some(isPending),
+  );
+  if (!post) return { slug, programmed: 0, rejected: [], message: "Keine geplanten Elemente offen." };
+
+  const stored = post.interactive_elements as StoredInteractive[];
+  const finished = stored.filter(isFinished);
+  const briefs = stored.filter(isPending);
+
+  let programmed: ReturnType<typeof assembleElements>;
+  try {
+    const output = await generateText(
+      buildWidgetSystemPrompt(),
+      buildWidgetUserPrompt(post.title, post.content, briefs),
+    );
+    programmed = assembleElements(briefs, parseWidgetResponse(output));
+  } catch (err) {
+    // Drop the plan so the article stays clean and the step is not retried forever.
+    const kept = attachInteractiveElements(post.content, finished);
+    await supabase
+      .from("blog_posts")
+      .update({ content: kept.content, interactive_elements: finished.length > 0 ? finished : null })
+      .eq("id", post.id);
+    throw err;
   }
 
-  const result = await res.json();
-  const output = result.choices?.[0]?.message?.content;
-  if (!output) throw new Error("Leere Antwort vom AI Gateway.");
-  return parseAiJson(output);
+  const elements = [...finished, ...programmed.elements];
+  const { content } = attachInteractiveElements(post.content, elements);
+  const { error: updateErr } = await supabase
+    .from("blog_posts")
+    .update({ content, interactive_elements: elements.length > 0 ? elements : null })
+    .eq("id", post.id);
+  if (updateErr) throw new Error("Database update error: " + updateErr.message);
+
+  if (programmed.rejected.length > 0) {
+    console.warn("[Auto-Generate] Interactive elements rejected:", JSON.stringify(programmed.rejected));
+  }
+  console.log(`[Auto-Generate] Programmed ${programmed.elements.length} interactive element(s) for "${post.slug}"`);
+  return { slug: post.slug, programmed: programmed.elements.length, rejected: programmed.rejected };
+}
+
+/** Starts the programming step as a separate invocation of this function. */
+function startInteractiveStep(slug: string) {
+  const call = fetch(`${SUPABASE_URL}/functions/v1/auto-generate-daily-post`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${SUPABASE_KEY}`, apikey: SUPABASE_KEY!, "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: "interactive", slug }),
+  })
+    .then((res) => res.text())
+    .catch((e) => console.error("[Auto-Generate] Interactive step failed to start:", e));
+  const runtime = (globalThis as any).EdgeRuntime;
+  if (runtime?.waitUntil) runtime.waitUntil(call);
 }
 
 /**
@@ -192,7 +238,7 @@ async function pickRefreshCandidate(supabase: any) {
   const { data: posts } = await supabase
     .from("blog_posts")
     .select(
-      "id, slug, title, excerpt, content, topic, seo_title, seo_description, focus_keyword, keywords, published_at, last_refreshed_at",
+      "id, slug, title, excerpt, content, topic, seo_title, seo_description, focus_keyword, keywords, published_at, last_refreshed_at, interactive_elements",
     )
     .eq("status", "published");
 
@@ -219,6 +265,7 @@ async function pickRefreshCandidate(supabase: any) {
 }
 
 function buildRefreshPrompt(post: any, perf: any, linkableSlugs: Array<{ slug: string; title: string }>) {
+  const hasInteractive = Array.isArray(post.interactive_elements) && post.interactive_elements.some(isFinished);
   return `Du bist erfahrener SEO-Fachredakteur für Gebäudesanierung in Deutschland (Stand 2026).
 Deine Aufgabe: Einen bestehenden Artikel überarbeiten und deutlich verbessern – NICHT neu erfinden.
 
@@ -238,10 +285,17 @@ AUFGABEN
 3. Bestehende Inhalte behalten und aktualisieren (Zahlen mit Jahresangabe, Förderstand 2026), mindestens EINEN neuen, substanziellen H2-Abschnitt ergänzen.
 4. Mindestens 3 FAQ-Einträge liefern.
 5. Nur diese internen Links verwenden: ${linkableSlugs.slice(0, 20).map((l) => `/blog/${l.slug}`).join(", ")} sowie die Rechner-/Themenrouten der Seite. Keine erfundenen URLs.
-6. HTML nur mit <h2>, <h3>, <p>, <ul>, <li>, <strong>, <table>, <a>. Kein <h1>.
+6. HTML nur mit <h2>, <h3>, <p>, <ul>, <li>, <strong>, <table>, <a> sowie dem Platzhalter für interaktive Elemente. Kein <h1>, kein <script>.
+${
+  hasInteractive
+    ? '7. Vorhandene Platzhalter <div data-interactive="..."></div> unverändert an einer passenden Stelle beibehalten. Keine neuen interaktiven Elemente planen.'
+    : interactivePromptBlock()
+}
 
 Antworte AUSSCHLIESSLICH mit JSON:
-{"title":"...","seo_title":"...","seo_description":"...","excerpt":"...","content":"<p>...</p>","faq":[{"question":"...","answer":"..."}],"keywords":["..."]}`;
+{"title":"...","seo_title":"...","seo_description":"...","excerpt":"...","content":"<p>...</p>","faq":[{"question":"...","answer":"..."}],"keywords":["..."]${
+    hasInteractive ? "" : ',"interactive_elements":[{"id":"...","title":"...","summary":"...","brief":"...","cta_route":"...","cta_label":"..."}]'
+  }}`;
 }
 
 serve(async (req) => {
@@ -261,6 +315,18 @@ serve(async (req) => {
     body = await req.json();
   } catch {
     body = {};
+  }
+
+  // Follow-up step: program the interactive elements planned for an article.
+  if (body?.mode === "interactive") {
+    try {
+      const slug = typeof body?.slug === "string" && /^[a-z0-9äöüß-]{1,200}$/.test(body.slug) ? body.slug : null;
+      return json({ success: true, mode: "interactive", ...(await programInteractiveElements(supabase, slug)) });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("[Auto-Generate] Interactive step error:", message);
+      return json({ success: false, mode: "interactive", error: message, code: (err as any)?.code ?? "error" }, 500);
+    }
   }
 
   // Evening cron run refreshes an existing article instead of adding a new one.
@@ -331,7 +397,15 @@ serve(async (req) => {
         }
 
         const linked = sanitizeInternalLinks(refreshed.content || "", existingSlugs);
-        const { content, toc } = syncHeadingsAndToc(linked);
+        // Keep programmed elements; otherwise store the newly planned ones for the follow-up step.
+        const existingElements: StoredInteractive[] = Array.isArray(post.interactive_elements)
+          ? post.interactive_elements.filter(isFinished)
+          : [];
+        const interactive: StoredInteractive[] =
+          existingElements.length > 0
+            ? existingElements
+            : normalizeBriefs(refreshed.interactive_elements, ALLOWED_ROUTES);
+        const { content, toc } = syncHeadingsAndToc(attachInteractiveElements(linked, interactive).content);
 
         const { error: updateErr } = await supabase
           .from("blog_posts")
@@ -344,6 +418,7 @@ serve(async (req) => {
               (refreshed.seo_description || post.seo_description || "").slice(0, 160) || null,
             keywords: Array.isArray(refreshed.keywords) ? refreshed.keywords : post.keywords,
             faq: normalizeFaq(refreshed.faq) ?? undefined,
+            interactive_elements: interactive.length > 0 ? interactive : null,
             table_of_contents: toc.length > 0 ? JSON.stringify(toc) : null,
             read_time: estimateReadTime(content),
             last_refreshed_at: new Date().toISOString(),
@@ -354,6 +429,7 @@ serve(async (req) => {
         if (updateErr) throw new Error("Database update error: " + updateErr.message);
 
         console.log(`[Auto-Generate] Refreshed "${post.slug}"`);
+        if (interactive.some(isPending)) startInteractiveStep(post.slug);
         await logRun({ status: "success", post_slug: post.slug, post_title: refreshed.title || post.title });
 
         return json({
@@ -460,6 +536,7 @@ serve(async (req) => {
     if (insertErr) throw new Error("Database insert error: " + insertErr.message);
 
     console.log(`[Auto-Generate] Created "${row.title}" (${row.slug}) – image: ${image.source}`);
+    if (row.interactive_elements) startInteractiveStep(row.slug);
 
     await logRun({ status: "success", post_slug: row.slug, post_title: row.title });
 

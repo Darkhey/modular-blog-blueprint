@@ -198,6 +198,7 @@ export type Database = {
           image_alt: string | null
           image_credit: string | null
           important_notice: string | null
+          interactive_elements: Json | null
           is_featured: boolean | null
           key_benefits: string[] | null
           keywords: string[] | null
@@ -241,6 +242,7 @@ export type Database = {
           image_alt?: string | null
           image_credit?: string | null
           important_notice?: string | null
+          interactive_elements?: Json | null
           is_featured?: boolean | null
           key_benefits?: string[] | null
           keywords?: string[] | null
@@ -283,6 +285,7 @@ export type Database = {
           image_alt?: string | null
           image_credit?: string | null
           important_notice?: string | null
+          interactive_elements?: Json | null
           is_featured?: boolean | null
           key_benefits?: string[] | null
           keywords?: string[] | null

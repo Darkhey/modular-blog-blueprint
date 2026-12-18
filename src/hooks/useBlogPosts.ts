@@ -32,6 +32,8 @@ export interface BlogPost {
   key_benefits?: string[];
   important_notice?: string;
   faq?: any;
+  /** AI-programmed interactive elements, rendered at <div data-interactive="id"> placeholders. */
+  interactive_elements?: unknown;
   table_of_contents?: any;
   costs: any;
   blog_authors?: {

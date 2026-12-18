@@ -8,6 +8,7 @@ import {
   sanitizeInternalLinks,
   syncHeadingsAndToc,
 } from "./contentStructure.ts";
+import { attachInteractiveElements, interactivePromptBlock, normalizeBriefs } from "./interactiveElements.ts";
 
 export interface BuildPromptOptions {
   topicName: string;
@@ -78,7 +79,7 @@ PFLICHT-STRUKTUR DES ARTIKELS (in dieser Reihenfolge):
 
 QUALITÄTS- UND SEO-REGELN (unbedingt einhalten):
 - Realistische Angaben: Einsparungen typischerweise 20-40 %, keine übertriebenen Versprechen, keine erfundenen Studien, Testimonials oder Zertifikate.
-- Saubere HTML-Struktur: nur <h2>, <h3>, <p>, <ul>, <ol>, <li>, <table>, <strong>, <a>. KEIN <h1>, kein Markdown, keine style-Attribute.
+- Saubere HTML-Struktur: nur <h2>, <h3>, <p>, <ul>, <ol>, <li>, <table>, <strong>, <a> sowie der Platzhalter für interaktive Elemente. KEIN <h1>, kein Markdown, keine style-Attribute, kein <script>.
 - Überschriften ohne Nummerierung, prägnant und suchorientiert formuliert.
 - Baue 3-5 interne Links aus der obigen Liste ein, sinnvoll im Fließtext verankert (kein "hier klicken").
 - Natürliche, lesbare Sprache mit klarem Mehrwert (konkrete Tipps, Kostenbeispiele, Schritt-für-Schritt-Hinweise).
@@ -88,6 +89,7 @@ QUALITÄTS- UND SEO-REGELN (unbedingt einhalten):
 - faq: 3-6 echte, suchrelevante Fragen mit prägnanten, eigenständigen Antworten (je 1-3 Sätze) – geeignet für Google FAQ-Rich-Snippets.
 - image_brief: kurze englische Motivbeschreibung für die Bildsuche (z. B. "modern heat pump outdoor unit next to renovated german house").
 - image_alt: deutscher, beschreibender Alt-Text (max. 120 Zeichen), kein Keyword-Stuffing.
+${interactivePromptBlock()}
 
 Antworte AUSSCHLIESSLICH mit gültigem JSON in genau diesem Format (keine Erläuterungen, kein Markdown):
 {
@@ -111,6 +113,9 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON in genau diesem Format (keine Erläu
   "image_alt": "Deutscher Alt-Text für das Titelbild",
   "faq": [
     {"question": "Beispielfrage?", "answer": "Prägnante Antwort."}
+  ],
+  "interactive_elements": [
+    {"id": "kurze-id", "title": "Titel", "summary": "Was Leser herausfinden", "brief": "Bauanleitung", "cta_route": "/kostenrechner", "cta_label": "Zum Kostenrechner"}
   ]
 }
 
@@ -190,7 +195,9 @@ export function buildInsertRow(articleData: any, ctx: InsertContext) {
 
   // Structure hardening: unique heading ids + TOC that matches the anchors.
   const linked = sanitizeInternalLinks(articleData.content || "", ctx.existingSlugs ?? new Set());
-  const { content, toc } = syncHeadingsAndToc(linked);
+  // Planned interactive elements: stored as briefs first, programmed in a follow-up step.
+  const briefs = normalizeBriefs(articleData.interactive_elements, ALLOWED_ROUTES);
+  const { content, toc } = syncHeadingsAndToc(attachInteractiveElements(linked, briefs).content);
 
   return {
     title: articleData.title || `Artikel ${Date.now()}`,
@@ -217,6 +224,7 @@ export function buildInsertRow(articleData: any, ctx: InsertContext) {
     key_benefits: Array.isArray(articleData.key_benefits) ? articleData.key_benefits : null,
     important_notice: articleData.important_notice ?? null,
     faq: normalizeFaq(articleData.faq),
+    interactive_elements: briefs.length > 0 ? briefs : null,
     costs: null,
     is_featured: false,
     hero_image_url: heroImage,

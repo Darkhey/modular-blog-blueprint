@@ -183,6 +183,7 @@ interface PostRow {
   updated_at: string | null;
   topic: string | null;
   content: string | null;
+  interactive_elements?: unknown;
   blog_authors?: { name: string } | null;
 }
 
@@ -221,7 +222,7 @@ async function main() {
 
   // 2. Blogartikel
   const posts = await fetchJson<PostRow>(
-    'blog_posts?select=slug,title,excerpt,content,seo_title,seo_description,hero_image_url,cover_url,published_at,updated_at,topic,blog_authors(name)&status=eq.published&order=published_at.desc&limit=2000',
+    'blog_posts?select=slug,title,excerpt,content,seo_title,seo_description,hero_image_url,cover_url,published_at,updated_at,topic,interactive_elements,blog_authors(name)&status=eq.published&order=published_at.desc&limit=2000',
   );
   for (const p of posts) {
     if (!p.slug) continue;
@@ -235,7 +236,7 @@ async function main() {
       title,
       description,
       image: p.hero_image_url || p.cover_url || undefined,
-      body: p.content ? staticArticleBody({ slug: p.slug, title: p.title, excerpt: p.excerpt || '', content: p.content, publishedAt: p.published_at || '', heroImageUrl: p.hero_image_url || p.cover_url || undefined, authorName: p.blog_authors?.name }) : undefined,
+      body: p.content ? staticArticleBody({ slug: p.slug, title: p.title, excerpt: p.excerpt || '', content: p.content, publishedAt: p.published_at || '', heroImageUrl: p.hero_image_url || p.cover_url || undefined, authorName: p.blog_authors?.name, interactiveElements: p.interactive_elements }) : undefined,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'Article',

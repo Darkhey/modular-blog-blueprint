@@ -1,5 +1,6 @@
 import sanitizeHtml from 'sanitize-html';
 import { withEditorialRelatedLink } from '../data/editorialLinks';
+import { staticInteractiveFallback } from './interactiveElements';
 import { foerderrechnerSanierung as fundingGuide } from '../data/foerderrechnerSanierung';
 
 export interface StaticPost {
@@ -15,6 +16,7 @@ export interface StaticPost {
   seoTitle?: string;
   seoDescription?: string;
   schemaType?: string;
+  interactiveElements?: unknown;
 }
 
 export const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -41,7 +43,7 @@ export function staticFundingGuideBody() {
 
 export function staticArticleBody(post: StaticPost) {
   const image = post.heroImageUrl ? `<figure><img src="${escapeText(post.heroImageUrl)}" alt="${escapeText(post.imageAlt || post.title)}" width="1200" height="630" />${post.imageCredit ? `<figcaption>${escapeText(post.imageCredit)}</figcaption>` : ''}</figure>` : '';
-  return `${header}<main class="container max-w-4xl mx-auto px-4 py-10"><article class="prose prose-lg max-w-none"><h1>${escapeText(post.title)}</h1><p>${escapeText(post.excerpt)}</p><p>${post.authorName ? `Von ${escapeText(post.authorName)} · ` : ''}<time datetime="${escapeText(post.publishedAt)}">${escapeText(post.publishedAt.slice(0, 10))}</time></p>${image}${safeArticleHtml(withEditorialRelatedLink(post.slug, post.content))}</article></main>${footer}`;
+  return `${header}<main class="container max-w-4xl mx-auto px-4 py-10"><article class="prose prose-lg max-w-none"><h1>${escapeText(post.title)}</h1><p>${escapeText(post.excerpt)}</p><p>${post.authorName ? `Von ${escapeText(post.authorName)} · ` : ''}<time datetime="${escapeText(post.publishedAt)}">${escapeText(post.publishedAt.slice(0, 10))}</time></p>${image}${safeArticleHtml(staticInteractiveFallback(withEditorialRelatedLink(post.slug, post.content), post.interactiveElements))}</article></main>${footer}`;
 }
 
 export function staticHomepageBody(featured: StaticPost, posts: StaticPost[]) {
