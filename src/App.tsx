@@ -15,6 +15,7 @@ import CategoryPage from "./pages/CategoryPage";
 import FoerdermittelPage from "./pages/FoerdermittelPage";
 import RegionalFoerderungPage from "./pages/RegionalFoerderungPage";
 import { lazy, Suspense } from "react";
+const FoerderrechnerSanierungPage = lazy(() => import("./pages/FoerderrechnerSanierungPage"));
 const FoerderrechnerPage = lazy(() => import("./pages/FoerderrechnerPage"));
 const EnergieCheckPage = lazy(() => import("./pages/EnergieCheckPage"));
 const ROIRechnerPage = lazy(() => import("./pages/ROIRechnerPage"));
@@ -98,6 +99,7 @@ function App() {
                   <Route path="/foerdermittel" element={<FoerdermittelPage />} />
                   <Route path="/foerdermittel/regional" element={<RegionalFoerderungPage />} />
                   <Route path="/foerdermittel/regional/:slug" element={<BundeslandFoerderungPage />} />
+                  <Route path="/foerderrechner-sanierung" element={<FoerderrechnerSanierungPage />} />
                   <Route path="/foerderrechner" element={<FoerderrechnerPage />} />
                   <Route path="/energie-check" element={<EnergieCheckPage />} />
                   <Route path="/roi-rechner" element={<ROIRechnerPage />} />

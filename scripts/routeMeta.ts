@@ -2,6 +2,7 @@
 // (scripts/prerender-head.ts). Muss mit den Helmet-Tags der jeweiligen Seite
 // übereinstimmen.
 
+import { foerderrechnerSanierung } from '../src/data/foerderrechnerSanierung';
 import { bundeslaender } from '../src/data/regionalFoerderung';
 
 export interface RouteMeta {
@@ -11,6 +12,7 @@ export interface RouteMeta {
 }
 
 export const routeMeta: RouteMeta[] = [
+  foerderrechnerSanierung,
   {
     path: '/',
     title: 'Sanieren & Sparen – Energieeffiziente Sanierung',

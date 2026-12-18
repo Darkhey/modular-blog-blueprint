@@ -22,6 +22,7 @@ const staticRoutes: Entry[] = [
   { path: "/blog", changefreq: "daily", priority: "0.9" },
   { path: "/foerdermittel", changefreq: "weekly", priority: "0.9" },
   { path: "/foerdermittel/regional", changefreq: "monthly", priority: "0.7" },
+  { path: "/foerderrechner-sanierung", lastmod: "2026-12-18", changefreq: "monthly", priority: "0.7" },
   { path: "/foerderrechner", changefreq: "monthly", priority: "0.7" },
   { path: "/energie-check", changefreq: "monthly", priority: "0.7" },
   { path: "/roi-rechner", changefreq: "monthly", priority: "0.7" },

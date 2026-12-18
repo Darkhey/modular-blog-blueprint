@@ -10,7 +10,8 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from
 import { resolve, join } from 'path';
 import { routeMeta } from './routeMeta';
 import { loadLocalPosts } from './localPosts';
-import { staticArticleBody, staticHomepageBody } from '../src/lib/staticContent';
+import { staticArticleBody, staticHomepageBody, staticFundingGuideBody } from '../src/lib/staticContent';
+import { foerderrechnerSanierung, foerderrechnerSanierungSchema } from '../src/data/foerderrechnerSanierung';
 import { getArticleLinkPreview } from '../src/data/articleLinkPreviews';
 
 const BASE_URL = 'https://sanierenundsparen.de';
@@ -63,36 +64,36 @@ function buildHtml(template: string, meta: PageMeta) {
   let html = template
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${t}</title>`)
     .replace(
-      /<meta name="description" content="[\s\S]*?" \/>/,
-      `<meta name="description" content="${d}" />`,
+      /<meta name="description" content="[\s\S]*?"(?: data-rh="true")? \/>/,
+      `<meta name="description" content="${d}" data-rh="true" />`,
     )
     .replace(
-      /<meta property="og:title" content="[\s\S]*?" \/>/,
-      `<meta property="og:title" content="${t}" />`,
+      /<meta property="og:title" content="[\s\S]*?"(?: data-rh="true")? \/>/,
+      `<meta property="og:title" content="${t}" data-rh="true" />`,
     )
     .replace(
-      /<meta property="og:description" content="[\s\S]*?" \/>/,
-      `<meta property="og:description" content="${d}" />`,
+      /<meta property="og:description" content="[\s\S]*?"(?: data-rh="true")? \/>/,
+      `<meta property="og:description" content="${d}" data-rh="true" />`,
     )
     .replace(
-      /<meta property="og:url" content="[\s\S]*?" \/>/,
-      `<meta property="og:url" content="${url}" />`,
+      /<meta property="og:url" content="[\s\S]*?"(?: data-rh="true")? \/>/,
+      `<meta property="og:url" content="${url}" data-rh="true" />`,
     )
     .replace(
-      /<meta name="twitter:title" content="[\s\S]*?" \/>/,
-      `<meta name="twitter:title" content="${t}" />`,
+      /<meta name="twitter:title" content="[\s\S]*?"(?: data-rh="true")? \/>/,
+      `<meta name="twitter:title" content="${t}" data-rh="true" />`,
     )
     .replace(
-      /<meta name="twitter:description" content="[\s\S]*?" \/>/,
-      `<meta name="twitter:description" content="${d}" />`,
+      /<meta name="twitter:description" content="[\s\S]*?"(?: data-rh="true")? \/>/,
+      `<meta name="twitter:description" content="${d}" data-rh="true" />`,
     );
 
   // Fehlende Route-Tags ergänzen: Das HTML-Template enthält nicht alle Fallbacks.
   const requiredTags = [
-    { selector: 'name="description"', tag: `<meta name="description" content="${d}" />` },
-    { selector: 'property="og:title"', tag: `<meta property="og:title" content="${t}" />` },
-    { selector: 'property="og:description"', tag: `<meta property="og:description" content="${d}" />` },
-    { selector: 'property="og:url"', tag: `<meta property="og:url" content="${url}" />` },
+    { selector: 'name="description"', tag: `<meta name="description" content="${d}" data-rh="true" />` },
+    { selector: 'property="og:title"', tag: `<meta property="og:title" content="${t}" data-rh="true" />` },
+    { selector: 'property="og:description"', tag: `<meta property="og:description" content="${d}" data-rh="true" />` },
+    { selector: 'property="og:url"', tag: `<meta property="og:url" content="${url}" data-rh="true" />` },
   ];
   for (const { selector, tag } of requiredTags) {
     if (!html.includes(`<meta ${selector}`)) {
@@ -120,11 +121,11 @@ function buildHtml(template: string, meta: PageMeta) {
     const img = escapeHtml(meta.image);
     html = html
       .replace(
-        /<meta property="og:image" content="[\s\S]*?" \/>/,
+        /<meta property="og:image" content="[\s\S]*?"(?: data-rh="true")? \/>/,
         `<meta property="og:image" content="${img}" />`,
       )
       .replace(
-        /<meta name="twitter:image" content="[\s\S]*?" \/>/,
+        /<meta name="twitter:image" content="[\s\S]*?"(?: data-rh="true")? \/>/,
         `<meta name="twitter:image" content="${img}" />`,
       );
     if (!html.includes('property="og:image"')) html = html.replace('</head>', `<meta property="og:image" content="${img}" /></head>`);
@@ -132,7 +133,7 @@ function buildHtml(template: string, meta: PageMeta) {
   }
 
   if (meta.body) html = html.replace(/<div id="root">[\s\S]*?<\/div>/, `<div id="root">${meta.body}</div>`);
-  if (meta.jsonLd) html = html.replace(/property="og:type" content="website"/, 'property="og:type" content="article"');
+  if (meta.jsonLd && meta.path.startsWith('/blog/')) html = html.replace(/property="og:type" content="website"/, 'property="og:type" content="article"');
 
   const extra = meta.jsonLd
     ? `  <script type="application/ld+json">${JSON.stringify(meta.jsonLd).replace(/</g, '\\u003c')}</script>\n`
@@ -212,6 +213,11 @@ async function main() {
   for (const r of routeMeta) {
     pages.set(r.path, { path: r.path, title: r.title, description: r.description });
   }
+  pages.set(foerderrechnerSanierung.path, {
+    ...foerderrechnerSanierung,
+    body: staticFundingGuideBody(),
+    jsonLd: foerderrechnerSanierungSchema,
+  });
 
   // 2. Blogartikel
   const posts = await fetchJson<PostRow>(

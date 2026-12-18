@@ -345,6 +345,7 @@ const FoerderrechnerPage = () => {
             <div className="mt-4 flex flex-wrap gap-3">
               <Button asChild variant="outline"><Link to="/foerdermittel/regional">Regionale Förderprogramme <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
               <Button asChild variant="outline"><Link to="/kostenrechner">Sanierungskosten schätzen <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+              <Button asChild variant="outline"><Link to="/foerderrechner-sanierung">Förderrechner: Vorbereitung & FAQ <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
             </div>
           </section>
 
