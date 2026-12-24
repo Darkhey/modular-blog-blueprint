@@ -6,6 +6,7 @@ import HeroSection from '@/components/home/HeroSection';
 import ThermoflocBanner from '@/components/home/ThermoflocBanner';
 import HeroBentoSection from '@/components/home/HeroBentoSection';
 import CalculatorsBentoSection from '@/components/home/CalculatorsBentoSection';
+import PlaySection from '@/components/home/PlaySection';
 import FeaturedExpertSection from '@/components/home/FeaturedExpertSection';
 import FeaturesSection from '@/components/home/FeaturesSection';
 import ImageCarouselSection from '@/components/home/ImageCarouselSection';
@@ -38,6 +39,7 @@ const Index = () => {
         <HeroBentoSection />
         <ThermoflocBanner />
         <CalculatorsBentoSection />
+        <PlaySection />
         <FeaturedExpertSection />
         <FeaturesSection />
         <ImageCarouselSection />

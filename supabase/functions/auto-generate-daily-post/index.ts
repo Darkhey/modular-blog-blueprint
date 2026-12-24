@@ -1,9 +1,11 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { buildSystemPrompt, parseAiJson, buildInsertRow, normalizeFaq } from "../_shared/blogPrompt.ts";
+import { buildSystemPrompt, depthPromptBlock, parseAiJson, buildInsertRow, normalizeFaq } from "../_shared/blogPrompt.ts";
 import {
   ALLOWED_ROUTES,
+  depthIssues,
   estimateReadTime,
+  losesContent,
   sanitizeInternalLinks,
   syncHeadingsAndToc,
   validateArticle,
@@ -12,17 +14,18 @@ import {
 import { resolveHeroImage } from "../_shared/heroImage.ts";
 import { ARTICLE_MODEL, generateText } from "../_shared/claude.ts";
 import {
-  assembleElements,
   attachInteractiveElements,
-  buildWidgetSystemPrompt,
-  buildWidgetUserPrompt,
+  INTERACTIVE_JSON_EXAMPLE,
   interactivePromptBlock,
   isFinished,
   isPending,
+  missingInteractive,
   normalizeBriefs,
-  parseWidgetResponse,
   type StoredInteractive,
 } from "../_shared/interactiveElements.ts";
+import { programInteractiveElements, startInteractiveStep } from "../_shared/interactiveStep.ts";
+import { keepAliveJson } from "../_shared/keepAlive.ts";
+import { factsPromptBlock } from "../_shared/siteFacts.ts";
 
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 const UNSPLASH_ACCESS_KEY = Deno.env.get("UNSPLASH_ACCESS_KEY");
@@ -30,19 +33,13 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
 
 const MODEL = ARTICLE_MODEL;
+const RETRY_BUDGET_MS = 150_000;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
-
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
 
 /**
  * Picks a keyword with real, unrealised demand: high impressions, weak
@@ -141,76 +138,6 @@ async function callModel(systemPrompt: string, userPrompt: string) {
 }
 
 /**
- * Second step: programs the planned interactive elements of one article and
- * stores the validated code. Runs as its own invocation so the article itself
- * is already published and a slow or failed run never blocks it.
- */
-async function programInteractiveElements(supabase: any, slug: string | null) {
-  let query = supabase
-    .from("blog_posts")
-    .select("id, slug, title, content, interactive_elements")
-    .not("interactive_elements", "is", null)
-    .order("updated_at", { ascending: false })
-    .limit(60);
-  if (slug) query = query.eq("slug", slug);
-  const { data: posts, error } = await query;
-  if (error) throw new Error("Error fetching posts: " + error.message);
-
-  const post = (posts || []).find(
-    (p: any) => Array.isArray(p.interactive_elements) && p.interactive_elements.some(isPending),
-  );
-  if (!post) return { slug, programmed: 0, rejected: [], message: "Keine geplanten Elemente offen." };
-
-  const stored = post.interactive_elements as StoredInteractive[];
-  const finished = stored.filter(isFinished);
-  const briefs = stored.filter(isPending);
-
-  let programmed: ReturnType<typeof assembleElements>;
-  try {
-    const output = await generateText(
-      buildWidgetSystemPrompt(),
-      buildWidgetUserPrompt(post.title, post.content, briefs),
-    );
-    programmed = assembleElements(briefs, parseWidgetResponse(output));
-  } catch (err) {
-    // Drop the plan so the article stays clean and the step is not retried forever.
-    const kept = attachInteractiveElements(post.content, finished);
-    await supabase
-      .from("blog_posts")
-      .update({ content: kept.content, interactive_elements: finished.length > 0 ? finished : null })
-      .eq("id", post.id);
-    throw err;
-  }
-
-  const elements = [...finished, ...programmed.elements];
-  const { content } = attachInteractiveElements(post.content, elements);
-  const { error: updateErr } = await supabase
-    .from("blog_posts")
-    .update({ content, interactive_elements: elements.length > 0 ? elements : null })
-    .eq("id", post.id);
-  if (updateErr) throw new Error("Database update error: " + updateErr.message);
-
-  if (programmed.rejected.length > 0) {
-    console.warn("[Auto-Generate] Interactive elements rejected:", JSON.stringify(programmed.rejected));
-  }
-  console.log(`[Auto-Generate] Programmed ${programmed.elements.length} interactive element(s) for "${post.slug}"`);
-  return { slug: post.slug, programmed: programmed.elements.length, rejected: programmed.rejected };
-}
-
-/** Starts the programming step as a separate invocation of this function. */
-function startInteractiveStep(slug: string) {
-  const call = fetch(`${SUPABASE_URL}/functions/v1/auto-generate-daily-post`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${SUPABASE_KEY}`, apikey: SUPABASE_KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify({ mode: "interactive", slug }),
-  })
-    .then((res) => res.text())
-    .catch((e) => console.error("[Auto-Generate] Interactive step failed to start:", e));
-  const runtime = (globalThis as any).EdgeRuntime;
-  if (runtime?.waitUntil) runtime.waitUntil(call);
-}
-
-/**
  * Picks an existing article worth refreshing: it gets impressions in Search
  * Console but converts badly (weak CTR / position 8-30) and has not been
  * refreshed in the last 90 days.
@@ -265,8 +192,11 @@ async function pickRefreshCandidate(supabase: any) {
 }
 
 function buildRefreshPrompt(post: any, perf: any, linkableSlugs: Array<{ slug: string; title: string }>) {
-  const hasInteractive = Array.isArray(post.interactive_elements) && post.interactive_elements.some(isFinished);
-  return `Du bist erfahrener SEO-Fachredakteur für Gebäudesanierung in Deutschland (Stand 2026).
+  const missing = missingInteractive(post.interactive_elements);
+  const hasInteractive = !missing.tool || !missing.play;
+  const wantsInteractive = missing.tool || missing.play;
+  const today = new Date().toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  return `Du bist erfahrener SEO-Fachredakteur für Gebäudesanierung in Deutschland. Heute ist der ${today}.
 Deine Aufgabe: Einen bestehenden Artikel überarbeiten und deutlich verbessern – NICHT neu erfinden.
 
 BESTEHENDER ARTIKEL
@@ -277,55 +207,59 @@ Fokus-Keyword: ${post.focus_keyword || "-"}
 ${perf ? `Search Console: ${Math.round(perf.impressions)} Impressionen, ${Math.round(perf.clicks)} Klicks, Position ${perf.position.toFixed(1)}.` : ""}
 
 HTML des Artikels:
-${String(post.content || "").slice(0, 22000)}
-
+${String(post.content || "")}
+${factsPromptBlock()}${depthPromptBlock()}
 AUFGABEN
 1. Titel und SEO-Titel (max. 60 Zeichen) sowie SEO-Description (max. 160 Zeichen) klickstärker formulieren – konkret, ohne Clickbait.
 2. Erster Absatz: direkte, snippet-taugliche Antwort (40-60 Wörter).
-3. Bestehende Inhalte behalten und aktualisieren (Zahlen mit Jahresangabe, Förderstand 2026), mindestens EINEN neuen, substanziellen H2-Abschnitt ergänzen.
+3. Bestehende Inhalte behalten und aktualisieren (Zahlen mit Jahresangabe), nichts Substanzielles streichen. Prüfe den Artikel gegen "Tiefe statt Fülltext" und ergänze die fehlenden Punkte als neue, substanzielle H2-Abschnitte.
 4. Mindestens 3 FAQ-Einträge liefern.
 5. Nur diese internen Links verwenden: ${linkableSlugs.slice(0, 20).map((l) => `/blog/${l.slug}`).join(", ")} sowie die Rechner-/Themenrouten der Seite. Keine erfundenen URLs.
 6. HTML nur mit <h2>, <h3>, <p>, <ul>, <li>, <strong>, <table>, <a> sowie dem Platzhalter für interaktive Elemente. Kein <h1>, kein <script>.
 ${
   hasInteractive
-    ? '7. Vorhandene Platzhalter <div data-interactive="..."></div> unverändert an einer passenden Stelle beibehalten. Keine neuen interaktiven Elemente planen.'
-    : interactivePromptBlock()
-}
+    ? '7. Vorhandene Platzhalter <div data-interactive="..."></div> unverändert an einer passenden Stelle beibehalten.\n'
+    : ""
+}${wantsInteractive ? interactivePromptBlock(missing) : ""}
 
 Antworte AUSSCHLIESSLICH mit JSON:
 {"title":"...","seo_title":"...","seo_description":"...","excerpt":"...","content":"<p>...</p>","faq":[{"question":"...","answer":"..."}],"keywords":["..."]${
-    hasInteractive ? "" : ',"interactive_elements":[{"id":"...","title":"...","summary":"...","brief":"...","cta_route":"...","cta_label":"..."}]'
+    wantsInteractive ? `,"interactive_elements":[${INTERACTIVE_JSON_EXAMPLE}]` : ""
   }}`;
 }
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-
-  console.log("[Auto-Generate] Daily blog post generation started");
-
-  if (!LOVABLE_API_KEY) return json({ success: false, error: "LOVABLE_API_KEY missing" }, 500);
-  if (!SUPABASE_URL || !SUPABASE_KEY)
-    return json({ success: false, error: "SUPABASE_URL or SUPABASE_KEY missing" }, 500);
-
-  const { createClient } = await import("npm:@supabase/supabase-js");
-  const supabase = createClient(SUPABASE_URL!, SUPABASE_KEY!);
-
   let body: any = {};
   try {
     body = await req.json();
   } catch {
     body = {};
   }
+  return keepAliveJson(run(body ?? {}), corsHeaders);
+});
+
+async function run(body: any): Promise<Record<string, unknown>> {
+  const startedAt = Date.now();
+
+  console.log("[Auto-Generate] Daily blog post generation started");
+
+  if (!LOVABLE_API_KEY) return { success: false, error: "LOVABLE_API_KEY missing" };
+  if (!SUPABASE_URL || !SUPABASE_KEY)
+    return { success: false, error: "SUPABASE_URL or SUPABASE_KEY missing" };
+
+  const { createClient } = await import("npm:@supabase/supabase-js");
+  const supabase = createClient(SUPABASE_URL!, SUPABASE_KEY!);
 
   // Follow-up step: program the interactive elements planned for an article.
   if (body?.mode === "interactive") {
     try {
       const slug = typeof body?.slug === "string" && /^[a-z0-9äöüß-]{1,200}$/.test(body.slug) ? body.slug : null;
-      return json({ success: true, mode: "interactive", ...(await programInteractiveElements(supabase, slug)) });
+      return { success: true, mode: "interactive", ...(await programInteractiveElements(supabase, slug)) };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.error("[Auto-Generate] Interactive step error:", message);
-      return json({ success: false, mode: "interactive", error: message, code: (err as any)?.code ?? "error" }, 500);
+      return { success: false, mode: "interactive", error: message, code: (err as any)?.code ?? "error" };
     }
   }
 
@@ -395,16 +329,26 @@ serve(async (req) => {
             "Refresh-Qualitätsprüfung fehlgeschlagen: " + issues.map((i) => i.message).join("; "),
           );
         }
+        if (losesContent(post.content || "", refreshed.content || "")) {
+          // Counts as attempted, otherwise every following run would pick the same article again.
+          await supabase.from("blog_posts").update({ last_refreshed_at: new Date().toISOString() }).eq("id", post.id);
+          throw new Error("Refresh-Qualitätsprüfung fehlgeschlagen: Überarbeitung würde Inhalte des Artikels kürzen");
+        }
 
         const linked = sanitizeInternalLinks(refreshed.content || "", existingSlugs);
-        // Keep programmed elements; otherwise store the newly planned ones for the follow-up step.
+        // Keep finished elements and plan whatever the article still lacks (tool and/or game).
         const existingElements: StoredInteractive[] = Array.isArray(post.interactive_elements)
           ? post.interactive_elements.filter(isFinished)
           : [];
-        const interactive: StoredInteractive[] =
-          existingElements.length > 0
-            ? existingElements
-            : normalizeBriefs(refreshed.interactive_elements, ALLOWED_ROUTES);
+        const interactive: StoredInteractive[] = [
+          ...existingElements,
+          ...normalizeBriefs(
+            refreshed.interactive_elements,
+            ALLOWED_ROUTES,
+            missingInteractive(existingElements),
+            existingElements.map((e) => e.id),
+          ),
+        ];
         const { content, toc } = syncHeadingsAndToc(attachInteractiveElements(linked, interactive).content);
 
         const { error: updateErr } = await supabase
@@ -429,17 +373,17 @@ serve(async (req) => {
         if (updateErr) throw new Error("Database update error: " + updateErr.message);
 
         console.log(`[Auto-Generate] Refreshed "${post.slug}"`);
-        if (interactive.some(isPending)) startInteractiveStep(post.slug);
+        if (interactive.some(isPending)) startInteractiveStep(SUPABASE_URL!, SUPABASE_KEY!, post.slug);
         await logRun({ status: "success", post_slug: post.slug, post_title: refreshed.title || post.title });
 
-        return json({
+        return {
           success: true,
           mode: "refresh",
           slug: post.slug,
           title: refreshed.title || post.title,
           category: post.topic,
           toc_entries: toc.length,
-        });
+        };
       }
     }
 
@@ -477,8 +421,6 @@ serve(async (req) => {
     // 5. Prompt
     const systemPrompt = buildSystemPrompt({
       topicName: topic_name,
-      lengthInstruction:
-        "Schreibe einen ausführlichen, hochwertigen Fachartikel (8-12 Minuten Lesezeit, mind. 900 Wörter) zu einem frischen Unterthema für 2026.",
       existingTitles,
       focusKeyword,
       relatedQueries,
@@ -491,20 +433,31 @@ serve(async (req) => {
 
     // 6. Generate + one quality retry
     let articleData = await callModel(systemPrompt, userPrompt);
-    let issues = validateArticle(articleData, focusKeyword);
-    if (issues.length > 0) {
+    let blocking = validateArticle(articleData, focusKeyword);
+    const issues = [...blocking, ...depthIssues(articleData)];
+    // Missing depth alone justifies a retry only while there is enough time left.
+    if (blocking.length > 0 || (issues.length > 0 && Date.now() - startedAt < RETRY_BUDGET_MS)) {
       console.warn("[Auto-Generate] Quality issues, retrying once:", issues);
-      articleData = await callModel(
+      const revise = callModel(
         systemPrompt,
-        `${userPrompt}\n\nDer vorherige Versuch war fehlerhaft: ${issues
+        `${userPrompt}\n\nDein vorheriger Entwurf:\n${JSON.stringify(articleData)}\n\nÜberarbeite ihn und liefere das vollständige JSON erneut. Diese Punkte müssen behoben sein: ${issues
           .map((i) => `${i.field}: ${i.message}`)
-          .join("; ")}. Behebe diese Punkte vollständig.`,
+          .join("; ")}.`,
       );
-      issues = validateArticle(articleData, focusKeyword);
-      if (issues.length > 0) {
-        throw new Error(
-          "Qualitätsprüfung fehlgeschlagen: " + issues.map((i) => i.message).join("; "),
-        );
+      try {
+        const revised = await revise;
+        const revisedBlocking = validateArticle(revised, focusKeyword);
+        if (revisedBlocking.length === 0 || blocking.length > 0) {
+          articleData = revised;
+          blocking = revisedBlocking;
+        }
+      } catch (err) {
+        // The first draft is publishable, only less detailed than wanted.
+        if (blocking.length > 0) throw err;
+        console.error("[Auto-Generate] Revision failed, keeping first draft:", err);
+      }
+      if (blocking.length > 0) {
+        throw new Error("Qualitätsprüfung fehlgeschlagen: " + blocking.map((i) => i.message).join("; "));
       }
     }
 
@@ -536,11 +489,11 @@ serve(async (req) => {
     if (insertErr) throw new Error("Database insert error: " + insertErr.message);
 
     console.log(`[Auto-Generate] Created "${row.title}" (${row.slug}) – image: ${image.source}`);
-    if (row.interactive_elements) startInteractiveStep(row.slug);
+    if (row.interactive_elements) startInteractiveStep(SUPABASE_URL!, SUPABASE_KEY!, row.slug);
 
     await logRun({ status: "success", post_slug: row.slug, post_title: row.title });
 
-    return json({
+    return {
       success: true,
       mode: "create",
       slug: row.slug,
@@ -551,12 +504,12 @@ serve(async (req) => {
       image_url: image.url,
       image_source: image.source,
       toc_entries: row.table_of_contents ? JSON.parse(row.table_of_contents).length : 0,
-    });
+    };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const code = (err as any)?.code ?? "error";
     console.error("[Auto-Generate] Error:", message);
     await logRun({ status: code, error_message: message });
-    return json({ success: false, error: message, code }, 500);
+    return { success: false, error: message, code };
   }
-});
+}

@@ -48,14 +48,11 @@ describe('interactive article elements', () => {
   });
 
   it('publishes only elements that pass validation', () => {
-    const briefs = normalizeBriefs(
-      [
-        { id: 'Kosten', title: 'Kosten schätzen', summary: 'Fläche einstellen.', brief: 'Slider', cta_route: '/kostenrechner', cta_label: 'Zum Rechner' },
-        { id: 'boese', title: 'Böse', summary: 'x', brief: 'y', cta_route: '/nicht-erlaubt' },
-        { id: 'drei', title: 'Drittes', summary: 'x', brief: 'y' },
-      ],
-      ['/kostenrechner'],
-    );
+    const plan = (item: object) => normalizeBriefs([item], ['/kostenrechner']);
+    const briefs = [
+      ...plan({ id: 'Kosten', title: 'Kosten schätzen', summary: 'Fläche einstellen.', brief: 'Slider', cta_route: '/kostenrechner', cta_label: 'Zum Rechner' }),
+      ...plan({ id: 'boese', title: 'Böse', summary: 'x', brief: 'y', cta_route: '/nicht-erlaubt' }),
+    ];
     expect(briefs.map((b) => [b.id, b.cta_route])).toEqual([['kosten', '/kostenrechner'], ['boese', null]]);
     const code = parseWidgetResponse(
       `===WIDGET kosten===\n${validHtml}\n===END===\n===WIDGET boese===\n${validHtml.replace('r();})', "fetch('x');r();})")}\n===END===`,

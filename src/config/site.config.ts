@@ -161,6 +161,7 @@ export const siteConfig = {
     { name: "Blog", href: "/blog" },
     { name: "Themen", href: "/themen", isDropdown: true },
     { name: "Rechner", href: "/rechner" },
+    { name: "Spiele", href: "/spiele" },
     { name: "Wissenswertes", href: "/wissenswertes" },
   ],
   

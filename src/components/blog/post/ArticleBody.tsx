@@ -6,14 +6,30 @@ import FensterTuerenContentSEO from './FensterTuerenContentSEO';
 import SolarenergieContentSEO from './SolarenergieContentSEO';
 import InArticleAd from '@/components/ads/InArticleAd';
 import InteractiveElement from '@/components/blog/interactive/InteractiveElement';
-import { finishedElements, splitByPlaceholders, InteractiveElementData } from '@/lib/interactiveElements';
+import PlayModule from '@/components/play/PlayModule';
+import { ArticleElement, finishedElements, isPlayElement, splitByPlaceholders } from '@/lib/interactiveElements';
+import { splitArticle } from '@/lib/articleSplit';
+import { suggestPlayModule } from '@/data/playModules';
 
 /** Article HTML with interactive elements rendered at their placeholders. */
-const ArticleHtml = ({ html, elements }: { html: string; elements: InteractiveElementData[] }) => (
+const ArticleHtml = ({ html, elements }: { html: string; elements: ArticleElement[] }) => (
   <>
     {splitByPlaceholders(html, elements).map((segment, index) =>
       segment.type === 'interactive' ? (
-        <InteractiveElement key={segment.element.id} element={segment.element} />
+        isPlayElement(segment.element) ? (
+          <PlayModule
+            key={segment.element.id}
+            id={segment.element.id}
+            title={segment.element.title}
+            summary={segment.element.summary}
+            play={segment.element.play}
+            ctaRoute={segment.element.cta_route}
+            ctaLabel={segment.element.cta_label}
+            className="my-10"
+          />
+        ) : (
+          <InteractiveElement key={segment.element.id} element={segment.element} />
+        )
       ) : (
         <div
           key={index}
@@ -31,11 +47,9 @@ interface ArticleBodyProps {
 
 const ArticleBody = ({ post }: ArticleBodyProps) => {
   const elements = finishedElements(post.interactive_elements);
-  // Split content for ad placement
-  const contentParts = post.content.split('</p>');
-  const midPoint = Math.floor(contentParts.length / 2);
-  const firstHalf = contentParts.slice(0, midPoint).join('</p>') + '</p>';
-  const secondHalf = contentParts.slice(midPoint).join('</p>');
+  const [firstHalf, secondHalf] = splitArticle(post.content);
+  // Articles without their own story or game get a matching one from the collection.
+  const suggestion = elements.some(isPlayElement) ? null : suggestPlayModule(post);
 
   return (
     <div className="space-y-8">
@@ -47,7 +61,18 @@ const ArticleBody = ({ post }: ArticleBodyProps) => {
       
       {/* Zweite Hälfte des Artikels */}
       <ArticleHtml html={secondHalf} elements={elements} />
-      
+
+      {suggestion && (
+        <PlayModule
+          id={suggestion.id}
+          title={suggestion.title}
+          summary={suggestion.summary}
+          play={suggestion.play}
+          ctaRoute={suggestion.cta_route}
+          ctaLabel={suggestion.cta_label}
+        />
+      )}
+
       {/* Zusätzliche SEO-Inhalte je nach Artikel-Typ */}
       {post.slug.includes('daemmstoffe-vergleich') && (
         <BlogPostContentSEO post={post} />

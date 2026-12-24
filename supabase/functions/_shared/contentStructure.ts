@@ -72,12 +72,12 @@ export function syncHeadingsAndToc(html: string): { content: string; toc: TocIte
 
 /** Rough reading time (German average ~200 words/min), min 3 minutes. */
 export function estimateReadTime(html: string): number {
-  const words = stripTags(html).split(/\s+/).filter(Boolean).length;
+  const words = wordCount(html);
   return Math.max(3, Math.round(words / 200));
 }
 
 export function wordCount(html: string): number {
-  return stripTags(html).split(/\s+/).filter(Boolean).length;
+  return stripTags((html || "").replace(/</g, " <")).split(/\s+/).filter(Boolean).length;
 }
 
 /** Static app routes the model is allowed to link to. */
@@ -90,6 +90,9 @@ export const ALLOWED_ROUTES = [
   "/foerderrechner",
   "/kostenrechner",
   "/roi-rechner",
+  "/wdvs-kosten-rechner",
+  "/dachdaemmung-kosten-rechner",
+  "/kernsanierung-kosten-rechner",
   "/energie-check",
   "/sanierungscheck",
   "/solarenergie",
@@ -97,12 +100,13 @@ export const ALLOWED_ROUTES = [
   "/daemmung-isolierung",
   "/fenster-tueren",
   "/foerdermittel",
-  "/regionale-foerderung",
+  "/foerdermittel/regional",
   "/smart-home",
   "/glossar",
   "/referenzen",
   "/sanierungschecklisten",
   "/wissenswertes",
+  "/spiele",
   "/blog",
 ];
 
@@ -134,15 +138,42 @@ export interface QualityIssue {
   message: string;
 }
 
+/** Default length targets; short manual articles pass their own. */
+export const ARTICLE_MIN_WORDS = 1500;
+
+/**
+ * Depth problems that justify a second attempt but, unlike validateArticle(),
+ * never block a publication on their own.
+ */
+export function depthIssues(data: any, minWords = ARTICLE_MIN_WORDS): QualityIssue[] {
+  const content: string = typeof data?.content === "string" ? data.content : "";
+  const issues: QualityIssue[] = [];
+  const words = wordCount(content);
+  if (words < minWords) {
+    issues.push({ field: "content", message: `Nur ${words} Wörter, mindestens ${minWords} nötig: mehr Substanz, kein Fülltext` });
+  }
+  if (!/<table[\s>]/i.test(content)) issues.push({ field: "content", message: "Keine Tabelle mit konkreten Werten" });
+  if (!/beispiel/i.test(content)) issues.push({ field: "content", message: "Durchgerechnetes Praxisbeispiel fehlt" });
+  if ((content.match(/href\s*=\s*["']\//gi) || []).length < 2) {
+    issues.push({ field: "content", message: "Weniger als 2 interne Links" });
+  }
+  return issues;
+}
+
+/** True when a revision dropped a substantial part of the original article. */
+export function losesContent(original: string, revised: string): boolean {
+  return wordCount(revised) < wordCount(original) * 0.85;
+}
+
 /** Validates the generated article; a non-empty result triggers one retry. */
-export function validateArticle(data: any, focusKeyword?: string | null): QualityIssue[] {
+export function validateArticle(data: any, focusKeyword?: string | null, hardMinWords = 700): QualityIssue[] {
   const issues: QualityIssue[] = [];
   const content: string = typeof data?.content === "string" ? data.content : "";
   const title: string = typeof data?.title === "string" ? data.title : "";
 
   if (!title) issues.push({ field: "title", message: "Titel fehlt" });
-  if (wordCount(content) < 700) {
-    issues.push({ field: "content", message: "Artikel zu kurz (< 700 Wörter)" });
+  if (wordCount(content) < hardMinWords) {
+    issues.push({ field: "content", message: `Artikel zu kurz (< ${hardMinWords} Wörter)` });
   }
   if ((content.match(/<h2/gi) || []).length < 3) {
     issues.push({ field: "content", message: "Weniger als 3 H2-Abschnitte" });

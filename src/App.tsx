@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from 'react-helmet-async';
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
@@ -17,6 +17,7 @@ import RegionalFoerderungPage from "./pages/RegionalFoerderungPage";
 import { lazy, Suspense } from "react";
 const FoerderrechnerSanierungPage = lazy(() => import("./pages/FoerderrechnerSanierungPage"));
 const FoerderrechnerPage = lazy(() => import("./pages/FoerderrechnerPage"));
+const SpielePage = lazy(() => import("./pages/SpielePage"));
 const EnergieCheckPage = lazy(() => import("./pages/EnergieCheckPage"));
 const ROIRechnerPage = lazy(() => import("./pages/ROIRechnerPage"));
 import DaemmungsrechnerPage from "./pages/DaemmungsrechnerPage";
@@ -101,6 +102,9 @@ function App() {
                   <Route path="/foerdermittel/regional/:slug" element={<BundeslandFoerderungPage />} />
                   <Route path="/foerderrechner-sanierung" element={<FoerderrechnerSanierungPage />} />
                   <Route path="/foerderrechner" element={<FoerderrechnerPage />} />
+                  <Route path="/spiele" element={<SpielePage />} />
+                  {/* Older generated articles link to this path */}
+                  <Route path="/regionale-foerderung" element={<Navigate to="/foerdermittel/regional" replace />} />
                   <Route path="/energie-check" element={<EnergieCheckPage />} />
                   <Route path="/roi-rechner" element={<ROIRechnerPage />} />
                   <Route path="/daemmungsrechner" element={<DaemmungsrechnerPage />} />

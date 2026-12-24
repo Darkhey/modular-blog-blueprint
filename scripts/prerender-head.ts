@@ -10,8 +10,9 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from
 import { resolve, join } from 'path';
 import { routeMeta } from './routeMeta';
 import { loadLocalPosts } from './localPosts';
-import { staticArticleBody, staticHomepageBody, staticFundingGuideBody } from '../src/lib/staticContent';
+import { staticArticleBody, staticHomepageBody, staticFundingGuideBody, staticPlayHubBody } from '../src/lib/staticContent';
 import { foerderrechnerSanierung, foerderrechnerSanierungSchema } from '../src/data/foerderrechnerSanierung';
+import { playHub } from '../src/data/playModules';
 import { getArticleLinkPreview } from '../src/data/articleLinkPreviews';
 
 const BASE_URL = 'https://sanierenundsparen.de';
@@ -219,6 +220,8 @@ async function main() {
     body: staticFundingGuideBody(),
     jsonLd: foerderrechnerSanierungSchema,
   });
+
+  pages.set(playHub.path, { path: playHub.path, title: playHub.title, description: playHub.description, body: staticPlayHubBody() });
 
   // 2. Blogartikel
   const posts = await fetchJson<PostRow>(

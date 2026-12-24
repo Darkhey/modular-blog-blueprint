@@ -20,6 +20,7 @@ const staticRoutes: Entry[] = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
   { path: "/rechner", changefreq: "weekly", priority: "0.9" },
   { path: "/blog", changefreq: "daily", priority: "0.9" },
+  { path: "/spiele", lastmod: "2026-12-24", changefreq: "monthly", priority: "0.7" },
   { path: "/foerdermittel", changefreq: "weekly", priority: "0.9" },
   { path: "/foerdermittel/regional", changefreq: "monthly", priority: "0.7" },
   { path: "/foerderrechner-sanierung", lastmod: "2026-12-18", changefreq: "monthly", priority: "0.7" },
