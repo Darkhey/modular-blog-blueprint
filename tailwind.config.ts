@@ -23,8 +23,11 @@ export default {
 		extend: {
 			fontFamily: {
 				sans: ['Inter', 'system-ui', 'sans-serif'],
+				display: ['"Bricolage Grotesque"', 'Inter', 'system-ui', 'sans-serif'],
 			},
 			colors: {
+				terra: 'hsl(var(--terra))',
+				sun: 'hsl(var(--sun))',
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',

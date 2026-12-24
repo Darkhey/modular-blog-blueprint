@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from 'react-helmet-async';
 import Header from "./components/layout/Header";
 import Footer from "./components/layout/Footer";
+import PageTransition from "./components/layout/PageTransition";
 import CookieConsent from "./components/ui/CookieConsent";
 import Index from "./pages/Index";
 import Blog from "./pages/Blog";
@@ -87,7 +88,8 @@ function App() {
           <Sonner />
           {adblockDetected && <AdblockPopup open={true} />}
           <BrowserRouter>
-            <div className="min-h-screen flex flex-col overflow-x-hidden">
+            <div className="min-h-screen flex flex-col overflow-x-clip">
+              <PageTransition />
               <Header />
               <main id="main-content" className="flex-1" role="main">
                 <Suspense fallback={<div className="p-8">Lade…</div>}>

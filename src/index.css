@@ -5,8 +5,19 @@
 
 /* Definition of the design system. All colors, gradients, fonts, etc should be defined here. */
 
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('./assets/fonts/bricolage-grotesque-latin-wght-normal.woff2') format('woff2-variations');
+}
+
 @layer base {
   :root {
+    --terra: 14 58% 40%;
+    --sun: 41 82% 62%;
+
     --background: 0 0% 100%;
     --foreground: 160 10% 10%;
 
@@ -96,7 +107,44 @@
   }
 }
 
+/* Neuer Stil: tiefes Grün, warmes Papier, Terrakotta. Gilt vorerst für Startseite,
+   Kopfzeile und Cookie-Hinweis; weitere Seiten übernehmen ihn mit derselben Klasse. */
+@layer base {
+  .theme-haus {
+    --background: 42 45% 96%;
+    --foreground: 158 30% 11%;
+    --card: 42 60% 99%;
+    --card-foreground: 158 30% 11%;
+    --popover: 42 60% 99%;
+    --popover-foreground: 158 30% 11%;
+    --primary: 160 55% 19%;
+    --primary-foreground: 42 45% 96%;
+    --secondary: 42 35% 90%;
+    --secondary-foreground: 160 55% 19%;
+    --muted: 42 30% 91%;
+    --muted-foreground: 158 10% 34%;
+    --accent: 42 35% 89%;
+    --accent-foreground: 160 55% 19%;
+    --border: 42 20% 82%;
+    --input: 42 14% 62%;
+    --ring: 14 58% 40%;
+  }
+}
+
 @layer utilities {
+  /* Sanftes Einblenden beim Scrollen. Ohne Browser-Unterstützung einfach sichtbar. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 45%;
+      }
+    }
+  }
+  @keyframes reveal {
+    from { opacity: 0; transform: translateY(36px); }
+  }
   .text-shadow {
     text-shadow: 0 2px 4px rgba(0,0,0,0.10);
   }
@@ -140,8 +188,9 @@
     @apply border-border;
   }
 
+  /* clip statt hidden: hidden macht den Body zum Scrollcontainer und schaltet sticky ab */
   html, body {
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
