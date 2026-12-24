@@ -18,43 +18,12 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import InfoHint from '@/components/calculators/shared/InfoHint';
 import { FOERDER_BEGRIFFE, getFoerderBegriff } from '@/data/foerderGlossar';
 import { Link } from 'react-router-dom';
-import { BEG_2026, REGIONALE_TOPUPS_2026 } from '@/data/energyPrices2026';
+import { REGIONALE_TOPUPS_2026 } from '@/data/energyPrices2026';
+import { berechneFoerderung, MASSNAHMEN, type MassnahmeId } from '@/lib/foerderung';
 import { Euro, ArrowRight, Sparkles, AlertTriangle } from 'lucide-react';
 
 const hint = (id: string) => getFoerderBegriff(id)?.short ?? '';
 
-
-type MassnahmeId =
-  | 'waermepumpe'
-  | 'biomasse'
-  | 'solarthermie'
-  | 'fenster'
-  | 'daemmung'
-  | 'lueftung'
-  | 'solar';
-
-interface Massnahme {
-  id: MassnahmeId;
-  label: string;
-  /** BAFA-/KfW-Grundförderung in % der förderfähigen Kosten */
-  bafa: number;
-  /** Maximale förderfähige Kosten (EUR) */
-  maxKosten: number;
-  /** iSFP-Bonus möglich? */
-  isfpEligible: boolean;
-  /** Kategorie für Hinweise */
-  hint: string;
-}
-
-const MASSNAHMEN: Massnahme[] = [
-  { id: 'waermepumpe', label: 'W\u00e4rmepumpe', bafa: BEG_2026.heizungGrund, maxKosten: BEG_2026.heizungMaxKosten, isfpEligible: false, hint: 'Klimageschwindigkeits-Bonus +20 % bis 31.12.2028, Effizienzbonus +5 % f\u00fcr Sole/Wasser-WP, Einkommensbonus +30 % bei zvE \u2264 40.000 \u20ac.' },
-  { id: 'biomasse', label: 'Biomasse-Heizung (Pellet)', bafa: 10, maxKosten: BEG_2026.heizungMaxKosten, isfpEligible: false, hint: 'Emissionsminderungs-Zuschlag 2.500 \u20ac bei Feinstaub < 2,5 mg/m\u00b3. Klimageschwindigkeits-Bonus nur beim Heizungstausch.' },
-  { id: 'solarthermie', label: 'Solarthermie', bafa: BEG_2026.heizungGrund, maxKosten: BEG_2026.heizungMaxKosten, isfpEligible: false, hint: 'Kombinierbar mit Heizungstausch. Voller Grundzuschuss 30 %.' },
-  { id: 'fenster', label: 'Fenster & Au\u00dfent\u00fcren', bafa: BEG_2026.huelleGrund, maxKosten: BEG_2026.huelleMaxKostenOhneIsfp, isfpEligible: true, hint: 'Uw \u2264 0,95 W/m\u00b2K (Fenster) bzw. \u2264 1,3 W/m\u00b2K (Haust\u00fcren). Mit iSFP: 20 % Zuschuss auf bis zu 60.000 \u20ac/WE.' },
-  { id: 'daemmung', label: 'D\u00e4mmung H\u00fclle/Dach', bafa: BEG_2026.huelleGrund, maxKosten: BEG_2026.huelleMaxKostenOhneIsfp, isfpEligible: true, hint: 'Mindest-U-Werte nach BEG 2026 (Fassade 0,20 / Dach 0,14). Mit iSFP: 20 % auf 60.000 \u20ac Kostendeckel.' },
-  { id: 'lueftung', label: 'L\u00fcftungsanlage mit WRG', bafa: BEG_2026.huelleGrund, maxKosten: BEG_2026.huelleMaxKostenOhneIsfp, isfpEligible: true, hint: 'W\u00e4rmer\u00fcckgewinnungsgrad \u2265 80 %. Zusammen mit D\u00e4mmung als Paket sinnvoll.' },
-  { id: 'solar', label: 'Photovoltaik (KfW 270)', bafa: 0, maxKosten: 0, isfpEligible: false, hint: 'Kein Direktzuschuss \u2013 KfW-Kredit 270 mit zinsg\u00fcnstiger Finanzierung. Wirtschaftlichkeit \u00fcber 0 % MwSt., Einspeiseverg\u00fctung und Eigenverbrauch.' },
-];
 
 const BUNDESLAENDER = Object.keys(REGIONALE_TOPUPS_2026) as (keyof typeof REGIONALE_TOPUPS_2026)[];
 
@@ -73,48 +42,10 @@ const FoerderrechnerPage = () => {
   const [selbstnutzer, setSelbstnutzer] = useState(true);
 
   const result = useMemo(() => {
-    const m = MASSNAHMEN.find((x) => x.id === massnahme)!;
     const investition = Math.max(0, Number(kosten.replace(',', '.')) || 0);
-
-    // Deckel h\u00e4ngt beim H\u00fcllensegment davon ab, ob iSFP vorliegt
-    const isHuelle = ['fenster', 'daemmung', 'lueftung'].includes(m.id);
-    const maxKosten = isHuelle
-      ? (isfp ? BEG_2026.huelleMaxKostenMitIsfp : BEG_2026.huelleMaxKostenOhneIsfp)
-      : m.maxKosten;
-    const foerderfaehig = Math.min(investition, maxKosten || investition);
-
-    let prozent = m.bafa;
-    const isHeizung = ['waermepumpe', 'biomasse', 'solarthermie'].includes(m.id);
-
-    if (isHeizung && selbstnutzer && klimaBonus) prozent += BEG_2026.klimaBonus; // +20
-    if (m.id === 'waermepumpe' && effizienzBonus) prozent += BEG_2026.effizienzBonus; // +5
-    if (isHeizung && selbstnutzer && einkommensBonus) prozent += BEG_2026.einkommensBonus; // +30
-
-    if (isfp && m.isfpEligible) prozent += BEG_2026.isfpBonus; // +5 (nur H\u00fclle)
-
-    // Deckel
-    if (isHeizung) prozent = Math.min(prozent, BEG_2026.heizungMaxProzent);
-    else if (isHuelle) prozent = Math.min(prozent, BEG_2026.huelleMaxProzent);
-    else prozent = Math.min(prozent, 25);
-
-    const bafaZuschuss = (foerderfaehig * prozent) / 100;
-    const emZuschlag = m.id === 'biomasse' ? BEG_2026.biomasseEmZuschlag : 0;
-    const regional = ((REGIONALE_TOPUPS_2026[bundesland] || 0) * foerderfaehig) / 100;
-    const gesamt = bafaZuschuss + regional + emZuschlag;
-    const eigen = Math.max(0, investition - gesamt);
-
-    const boni = [
-      isHeizung && selbstnutzer && klimaBonus ? 'Klimageschwindigkeit +20 %' : null,
-      m.id === 'waermepumpe' && effizienzBonus ? 'Effizienzbonus +5 %' : null,
-      isHeizung && selbstnutzer && einkommensBonus ? 'Einkommensbonus +30 %' : null,
-      isfp && m.isfpEligible ? 'iSFP-Bonus +5 %' : null,
-    ].filter(Boolean).join(', ');
-
-    return {
-      m, investition, foerderfaehig, prozent, bafaZuschuss, emZuschlag, regional, gesamt, eigen, isHeizung,
-      inputs: { massnahme: m.label, bundesland, selbstnutzer, isfp, boni },
-    };
-
+    const r = berechneFoerderung({ massnahme, investition, bundesland, klimaBonus, effizienzBonus, einkommensBonus, isfp, selbstnutzer });
+    const boni = r.boni.join(', ');
+    return { ...r, inputs: { massnahme: r.m.label, bundesland, selbstnutzer, isfp, boni } };
   }, [massnahme, kosten, bundesland, klimaBonus, effizienzBonus, einkommensBonus, isfp, selbstnutzer]);
 
   // Eingaben als URL-Parameter teilbar machen
