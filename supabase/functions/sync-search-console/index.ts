@@ -2,6 +2,7 @@
 // connector gateway and stores it in public.search_console_stats so the blog
 // generator can target real, unrealised search demand.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { rejectUnauthorized } from "../_shared/requireAdmin.ts";
 
 const GATEWAY = "https://connector-gateway.lovable.dev/google_search_console";
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -78,6 +79,8 @@ async function query(siteUrl: string, body: Record<string, unknown>) {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const rejection = await rejectUnauthorized(req, corsHeaders);
+  if (rejection) return rejection;
 
   if (!LOVABLE_API_KEY || !GSC_KEY) {
     return json({ success: false, error: "Search-Console-Zugangsdaten fehlen." }, 500);

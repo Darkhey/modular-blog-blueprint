@@ -2,6 +2,7 @@
 // table of contents from the real HTML, removes dead internal links and
 // recalculates the reading time. Runs in batches and is idempotent.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { rejectUnauthorized } from "../_shared/requireAdmin.ts";
 import {
   estimateReadTime,
   sanitizeInternalLinks,
@@ -26,6 +27,8 @@ function json(body: unknown, status = 200) {
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const rejection = await rejectUnauthorized(req, corsHeaders);
+  if (rejection) return rejection;
   if (!SUPABASE_URL || !SUPABASE_KEY) return json({ success: false, error: "Supabase-Zugangsdaten fehlen." }, 500);
 
   let batchSize = 50;
