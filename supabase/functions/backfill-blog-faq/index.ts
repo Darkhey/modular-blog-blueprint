@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { rejectUnauthorized } from "../_shared/requireAdmin.ts";
 import { normalizeFaq, parseAiJson } from "../_shared/blogPrompt.ts";
 
 const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -56,6 +57,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const rejection = await rejectUnauthorized(req, corsHeaders);
+  if (rejection) return rejection;
 
   if (!LOVABLE_API_KEY || !SUPABASE_URL || !SUPABASE_KEY) {
     return new Response(JSON.stringify({ error: "Missing required environment variables" }), {

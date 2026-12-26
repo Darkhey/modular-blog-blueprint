@@ -1,5 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { rejectUnauthorized } from "../_shared/requireAdmin.ts";
 import { buildSystemPrompt, parseAiJson, buildInsertRow, normalizeFaq } from "../_shared/blogPrompt.ts";
 import {
   ALLOWED_ROUTES,
@@ -300,6 +301,8 @@ Antworte AUSSCHLIESSLICH mit JSON:
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const rejection = await rejectUnauthorized(req, corsHeaders);
+  if (rejection) return rejection;
 
   console.log("[Auto-Generate] Daily blog post generation started");
 
