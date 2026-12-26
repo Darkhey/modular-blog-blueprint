@@ -4,11 +4,18 @@
 
 import {
   ALLOWED_ROUTES,
+  ARTICLE_MIN_WORDS,
   estimateReadTime,
   sanitizeInternalLinks,
   syncHeadingsAndToc,
 } from "./contentStructure.ts";
-import { attachInteractiveElements, interactivePromptBlock, normalizeBriefs } from "./interactiveElements.ts";
+import {
+  attachInteractiveElements,
+  INTERACTIVE_JSON_EXAMPLE,
+  interactivePromptBlock,
+  normalizeBriefs,
+} from "./interactiveElements.ts";
+import { factsPromptBlock } from "./siteFacts.ts";
 
 export interface BuildPromptOptions {
   topicName: string;
@@ -21,10 +28,28 @@ export interface BuildPromptOptions {
   relatedQueries?: string[];
   /** Slugs of existing articles that may be linked internally. */
   linkableSlugs?: Array<{ slug: string; title: string }>;
+  /** Minimum length of the article text; default ARTICLE_MIN_WORDS. */
+  minWords?: number;
+  now?: Date;
 }
 
 const DEFAULT_LENGTH =
-  "Schreibe einen mittellangen, detaillierten Fachartikel (8-12 Minuten Lesezeit).";
+  "Schreibe einen ausführlichen Fachartikel, nach dem Leser keine zweite Seite mehr brauchen (ca. 1.800-2.500 Wörter).";
+
+/** What separates a useful guide from generic text; shared by create and refresh. */
+export function depthPromptBlock(): string {
+  return `
+TIEFE STATT FÜLLTEXT (wichtigster Punkt):
+- Durchgerechnetes Praxisbeispiel: ein konkretes, als Beispiel gekennzeichnetes Haus (Baujahr, Wohnfläche, Bauteilflächen, bisheriger Verbrauch) mit nachvollziehbarem Rechenweg: Kosten minus Förderung = Eigenanteil, jährliche Ersparnis, Amortisation. Alle Zwischenschritte zeigen und nachrechnen.
+- Entscheidungshilfe: Wann lohnt es sich, wann NICHT? Nenne klare Kriterien und auch Nachteile.
+- Ablauf in der Praxis: Was passiert wann, wer macht was, welche Unterlagen braucht man, was muss VOR dem Auftrag erledigt sein?
+- Typische Fehler: 4-6 konkrete Fehler, jeweils mit Folge und wie man sie vermeidet.
+- Angebote prüfen: Worauf im Handwerkerangebot achten, welche Fragen stellen, woran erkennt man Lücken?
+- Fachbegriffe beim ersten Auftreten in einem Halbsatz erklären.
+- Jeder Absatz enthält eine Information, die dem Leser bei einer Entscheidung hilft. Streiche Sätze, die auf jeder Sanierungsseite stehen könnten ("In Zeiten steigender Energiepreise ...", "Eine gute Planung ist das A und O").
+- Kein Eigenlob, keine erfundenen Erfahrungsberichte, Studien oder Zitate. Wo etwas vom Einzelfall abhängt, sag wovon.
+`;
+}
 
 /**
  * One canonical system prompt for all generators. Enforces the full set of
@@ -33,6 +58,8 @@ const DEFAULT_LENGTH =
 export function buildSystemPrompt(opts: BuildPromptOptions): string {
   const { topicName, lengthInstruction, existingTitles, focusKeyword, relatedQueries, linkableSlugs } =
     opts;
+  const minWords = opts.minWords ?? ARTICLE_MIN_WORDS;
+  const today = (opts.now ?? new Date()).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
 
   const exclusion =
     existingTitles && existingTitles.length > 0
@@ -68,13 +95,14 @@ ${
   return `Du bist ein erfahrener deutschsprachiger Energie- und Modernisierungs-Redakteur für Hausbesitzer und schreibst nach E-E-A-T-Prinzipien (Erfahrung, Expertise, Autorität, Vertrauen).
 
 Erstelle einen SEO-optimierten, faktisch korrekten und gut strukturierten Fachartikel zum Themenbereich "${topicName}". ${lengthInstruction || DEFAULT_LENGTH}
-${exclusion}${keywordBlock}${linkBlock}
-PFLICHT-STRUKTUR DES ARTIKELS (in dieser Reihenfolge):
+Heute ist der ${today}. Verwende Jahreszahlen passend dazu; gib keine Fördersätze für ein Jahr als sicher aus, für das dir keine Werte vorliegen.
+${exclusion}${keywordBlock}${linkBlock}${factsPromptBlock()}${depthPromptBlock()}
+STRUKTUR DES ARTIKELS:
 1. Antwort-Absatz: 40-60 Wörter, beantwortet die Hauptfrage sofort (Featured-Snippet-tauglich).
 2. <h2>Das Wichtigste in Kürze</h2> mit <ul> und 4-5 konkreten Kernaussagen (Zahlen, Kosten, Einsparung).
-3. 4-7 inhaltliche <h2>-Abschnitte mit je 2-4 Absätzen, bei Bedarf <h3>-Unterpunkte.
-4. Mindestens eine <table> mit Kosten-, Einspar- oder Vergleichswerten (mit <thead>/<tbody>).
-5. <h2>Förderung & Kosten</h2> mit aktuellen BAFA/KfW-Hinweisen für 2026, klar als Schätzwerte gekennzeichnet.
+3. 5-8 inhaltliche <h2>-Abschnitte, bei Bedarf mit <h3>-Unterpunkten. Reihenfolge und Überschriften folgen den Fragen, die Leser zu genau diesem Thema haben – kein Schema F.
+4. Mindestens eine <table> mit Kosten-, Einspar- oder Vergleichswerten (mit <thead>/<tbody>), direkt danach 1-2 Sätze Einordnung.
+5. Ein Abschnitt zu Kosten und Förderung, sofern das Thema förderfähig ist; sonst sag klar, dass es keine Förderung gibt.
 6. <h2>Fazit</h2> mit klarer Handlungsempfehlung und einem internen Link auf einen passenden Rechner.
 
 QUALITÄTS- UND SEO-REGELN (unbedingt einhalten):
@@ -83,10 +111,10 @@ QUALITÄTS- UND SEO-REGELN (unbedingt einhalten):
 - Überschriften ohne Nummerierung, prägnant und suchorientiert formuliert.
 - Baue 3-5 interne Links aus der obigen Liste ein, sinnvoll im Fließtext verankert (kein "hier klicken").
 - Natürliche, lesbare Sprache mit klarem Mehrwert (konkrete Tipps, Kostenbeispiele, Schritt-für-Schritt-Hinweise).
-- Mindestens 900 Wörter Fließtext.
+- Mindestens ${minWords} Wörter Fließtext, ohne Wiederholungen.
 - seo_title: max. 60 Zeichen, wichtigstes Keyword vorne.
 - seo_description: max. 160 Zeichen, aktiv formuliert, mit Keyword.
-- faq: 3-6 echte, suchrelevante Fragen mit prägnanten, eigenständigen Antworten (je 1-3 Sätze) – geeignet für Google FAQ-Rich-Snippets.
+- faq: 4-7 echte, suchrelevante Fragen mit prägnanten, eigenständigen Antworten (je 1-3 Sätze) – geeignet für Google FAQ-Rich-Snippets.
 - image_brief: kurze englische Motivbeschreibung für die Bildsuche (z. B. "modern heat pump outdoor unit next to renovated german house").
 - image_alt: deutscher, beschreibender Alt-Text (max. 120 Zeichen), kein Keyword-Stuffing.
 ${interactivePromptBlock()}
@@ -115,7 +143,7 @@ Antworte AUSSCHLIESSLICH mit gültigem JSON in genau diesem Format (keine Erläu
     {"question": "Beispielfrage?", "answer": "Prägnante Antwort."}
   ],
   "interactive_elements": [
-    {"id": "kurze-id", "title": "Titel", "summary": "Was Leser herausfinden", "brief": "Bauanleitung", "cta_route": "/kostenrechner", "cta_label": "Zum Kostenrechner"}
+    ${INTERACTIVE_JSON_EXAMPLE}
   ]
 }
 

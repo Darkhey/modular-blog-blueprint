@@ -5,6 +5,7 @@ import FundingPreview from '@/components/home/FundingPreview';
 import GuidesSection from '@/components/home/GuidesSection';
 import HouseStory from '@/components/home/HouseStory';
 import PartnerSection from '@/components/home/PartnerSection';
+import PlaySection from '@/components/home/PlaySection';
 
 const Index = () => (
     <div className="theme-haus bg-background text-foreground">
@@ -21,6 +22,7 @@ const Index = () => (
       <FundingPreview />
       <CalculatorList />
       <GuidesSection />
+      <PlaySection />
       <PartnerSection />
       <ContactSection />
     </div>

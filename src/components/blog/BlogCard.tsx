@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { Calendar, Clock, ArrowRight, FileText } from 'lucide-react';
+import { Calendar, Clock, ArrowRight, FileText, Gamepad2 } from 'lucide-react';
 import { BlogPost } from '@/hooks/useBlogPosts';
 import { getReadingStats, formatWordCount } from '@/lib/readingStats';
+import { finishedElements, isPlayElement } from '@/lib/interactiveElements';
 
 import heizungImg from '@/assets/blog-hero-heizung.jpg';
 import daemmungImg from '@/assets/blog-hero-daemmung.jpg';
@@ -68,6 +69,7 @@ interface BlogCardProps {
 
 const BlogCard = ({ post }: BlogCardProps) => {
   const isNew = post.published_at && (Date.now() - new Date(post.published_at).getTime()) < 7 * 24 * 60 * 60 * 1000;
+  const hasGame = finishedElements(post.interactive_elements).some(isPlayElement);
   const { words, minutes } = getReadingStats(post.content, post.read_time);
 
   return (
@@ -99,6 +101,12 @@ const BlogCard = ({ post }: BlogCardProps) => {
           </span>
           {isNew && (
             <span className="px-2 py-1 rounded-full text-xs font-bold bg-amber-400 text-amber-900">NEU</span>
+          )}
+          {hasGame && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-xs font-semibold text-gray-900">
+              <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Mit Spiel
+            </span>
           )}
         </div>
       </Link>

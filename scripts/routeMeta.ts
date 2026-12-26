@@ -3,6 +3,7 @@
 // übereinstimmen.
 
 import { foerderrechnerSanierung } from '../src/data/foerderrechnerSanierung';
+import { playHub } from '../src/data/playModules';
 import { bundeslaender } from '../src/data/regionalFoerderung';
 
 export interface RouteMeta {
@@ -13,6 +14,7 @@ export interface RouteMeta {
 
 export const routeMeta: RouteMeta[] = [
   foerderrechnerSanierung,
+  playHub,
   {
     path: '/',
     title: 'Sanieren & Sparen – Energieeffiziente Sanierung',

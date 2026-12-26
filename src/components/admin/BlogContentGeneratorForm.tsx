@@ -96,9 +96,9 @@ const BlogContentGeneratorForm = ({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="short">Kurz (4-6 Min)</SelectItem>
-              <SelectItem value="medium">Mittel (8-12 Min)</SelectItem>
-              <SelectItem value="long">Lang (15-20 Min)</SelectItem>
+              <SelectItem value="short">Kurz (ca. 1.000 Wörter)</SelectItem>
+              <SelectItem value="medium">Mittel (ca. 2.000 Wörter)</SelectItem>
+              <SelectItem value="long">Lang (ca. 3.500 Wörter)</SelectItem>
             </SelectContent>
           </Select>
         </div>
