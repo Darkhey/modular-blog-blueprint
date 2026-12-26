@@ -16,6 +16,11 @@ export const routeMeta: RouteMeta[] = [
   foerderrechnerSanierung,
   playHub,
   {
+    path: '/themen',
+    title: 'Themenübersicht – Sanieren & Sparen',
+    description: 'Alle Themen rund ums Sanieren: Heizung, Dämmung, Fördermittel, Fenster, Solarenergie und Smart Home.',
+  },
+  {
     path: '/',
     title: 'Sanieren & Sparen – Energieeffiziente Sanierung',
     description:
