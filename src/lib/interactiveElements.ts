@@ -1,17 +1,28 @@
-// Client-side handling of AI-programmed interactive article elements.
-// The code of an element never runs in the page itself: it is rendered in a
+// Client-side handling of interactive article elements: AI-programmed tools
+// (html) and data-only stories and mini games (play).
+// The code of a tool never runs in the page itself: it is rendered in a
 // sandboxed iframe (no same-origin access, no network) built by
 // buildWidgetDocument(). Generation rules live in
 // supabase/functions/_shared/interactiveElements.ts.
 
-export interface InteractiveElementData {
+import { normalizePlay, playStaticHtml, type PlayData } from '../../supabase/functions/_shared/playModules';
+
+interface ElementBase {
   id: string;
   title: string;
   summary: string;
-  html: string;
   cta_route?: string | null;
   cta_label?: string | null;
 }
+export interface InteractiveElementData extends ElementBase {
+  html: string;
+}
+export interface PlayElementData extends ElementBase {
+  play: PlayData;
+}
+export type ArticleElement = InteractiveElementData | PlayElementData;
+
+export const isPlayElement = (e: ArticleElement): e is PlayElementData => 'play' in e;
 
 export const WIDGET_HEIGHT_MESSAGE = 'sus-widget-height';
 export const WIDGET_ERROR_MESSAGE = 'sus-widget-error';
@@ -20,27 +31,25 @@ const MAX_WIDGET_CHARS = 24_000;
 const PLACEHOLDER = /<div\s+data-interactive\s*=\s*["']([a-z0-9-]+)["']\s*>\s*<\/div>/gi;
 
 /** Only finished, plausibly sized elements are rendered; planned ones are skipped. */
-export function finishedElements(raw: unknown): InteractiveElementData[] {
+export function finishedElements(raw: unknown): ArticleElement[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter(
-    (e): e is InteractiveElementData =>
-      !!e &&
-      typeof e === 'object' &&
-      typeof e.id === 'string' &&
-      typeof e.title === 'string' &&
-      typeof e.summary === 'string' &&
-      typeof e.html === 'string' &&
-      e.html.length > 0 &&
-      e.html.length <= MAX_WIDGET_CHARS,
-  );
+  return raw.flatMap((e): ArticleElement[] => {
+    if (!e || typeof e !== 'object') return [];
+    if (typeof e.id !== 'string' || typeof e.title !== 'string' || typeof e.summary !== 'string') return [];
+    if (e.play) {
+      const { play } = normalizePlay(e.play);
+      return play ? [{ ...e, play }] : [];
+    }
+    return typeof e.html === 'string' && e.html.length > 0 && e.html.length <= MAX_WIDGET_CHARS ? [e] : [];
+  });
 }
 
 export type ContentSegment =
   | { type: 'html'; html: string }
-  | { type: 'interactive'; element: InteractiveElementData };
+  | { type: 'interactive'; element: ArticleElement };
 
 /** Splits article HTML at the placeholders; unknown placeholders disappear. */
-export function splitByPlaceholders(html: string, elements: InteractiveElementData[]): ContentSegment[] {
+export function splitByPlaceholders(html: string, elements: ArticleElement[]): ContentSegment[] {
   const byId = new Map(elements.map((e) => [e.id, e]));
   const segments: ContentSegment[] = [];
   let last = 0;
@@ -65,7 +74,7 @@ export function staticInteractiveFallback(html: string, raw: unknown): string {
   return (html || '').replace(PLACEHOLDER, (_m, id: string) => {
     const element = byId.get(id.toLowerCase());
     return element
-      ? `<p><strong>Interaktiv: ${escapeText(element.title)}</strong> – ${escapeText(element.summary)}</p>`
+      ? `<p><strong>Interaktiv: ${escapeText(element.title)}</strong> – ${escapeText(element.summary)}</p>${isPlayElement(element) ? playStaticHtml(element.play) : ''}`
       : '';
   });
 }
