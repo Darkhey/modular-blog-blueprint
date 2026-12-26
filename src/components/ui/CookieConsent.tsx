@@ -1,12 +1,8 @@
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { X, Cookie } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { siteConfig } from '@/config/site.config';
 
 declare global {
   interface Window {
@@ -16,6 +12,7 @@ declare global {
 
 const CookieConsent = () => {
   const [showConsent, setShowConsent] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [analyticsConsent, setAnalyticsConsent] = useState(false);
   const [advertisingConsent, setAdvertisingConsent] = useState(false);
 
@@ -36,6 +33,16 @@ const CookieConsent = () => {
       setShowConsent(true);
       initializeGoogleConsent(false, false);
     }
+  }, []);
+
+  // Link in der Fußzeile: Auswahl später ändern
+  useEffect(() => {
+    const reopen = () => {
+      setShowDetails(true);
+      setShowConsent(true);
+    };
+    window.addEventListener('open-cookie-settings', reopen);
+    return () => window.removeEventListener('open-cookie-settings', reopen);
   }, []);
 
   const initializeGoogleConsent = (analytics: boolean, advertising: boolean) => {
@@ -114,105 +121,61 @@ const CookieConsent = () => {
 
   if (!showConsent) return null;
 
+  const choice = 'min-h-[44px] flex-1 rounded-full bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary/90';
+
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 md:left-auto md:max-w-lg">
-      <Card className="p-6 shadow-xl border-2 bg-white">
-        <div className="flex justify-between items-start mb-4">
-          <div className="flex items-center space-x-2">
-            <Cookie className="text-amber-600" size={24} />
-            <h3 className="font-semibold text-gray-800">Cookie-Einstellungen</h3>
+    <section
+      aria-label="Cookie-Einstellungen"
+      className="theme-haus fixed inset-x-3 bottom-3 z-50 max-h-[calc(100svh-1.5rem)] overflow-y-auto rounded-3xl border border-border bg-card p-5 text-foreground shadow-2xl animate-fade-in sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[26rem] sm:p-6"
+    >
+      <p className="font-display text-lg font-bold text-primary">Cookies auf dieser Seite</p>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+        Wir möchten Cookies für Statistik und personalisierte Werbung nutzen. Ihre Auswahl können Sie
+        jederzeit unten auf der Seite ändern.{' '}
+        <Link to="/datenschutz" className="underline hover:text-terra">Datenschutz</Link>
+        {' · '}
+        <Link to="/impressum" className="underline hover:text-terra">Impressum</Link>
+      </p>
+
+      {showDetails && (
+        <div className="mt-4 divide-y divide-border border-y border-border">
+          <div className="flex items-center justify-between gap-4 py-3 text-sm">
+            <span>
+              <span className="block font-medium">Notwendig</span>
+              <span className="text-muted-foreground">Grundfunktionen der Website</span>
+            </span>
+            <span className="font-medium text-primary">Immer aktiv</span>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={acceptNecessary}
-            className="p-1 h-auto"
-            aria-label="Nur notwendige Cookies akzeptieren und schließen"
-          >
-            <X size={16} />
-          </Button>
-        </div>
-
-        <p className="text-sm text-gray-600 mb-4">
-          Wir verwenden Cookies und ähnliche Technologien, um unsere Website zu optimieren und personalisierte Werbung anzuzeigen. 
-          Sie können Ihre Einstellungen jederzeit anpassen.
-        </p>
-
-        <div className="mb-6 space-y-4">
-          {/* Notwendige Cookies */}
-          <div className="flex items-center justify-between rounded-lg border p-4 bg-gray-50">
-            <Label className="flex flex-col space-y-1 cursor-default pr-4">
-              <span className="font-medium text-sm">Notwendige Cookies</span>
-              <span className="text-xs text-gray-500">Für grundlegende Website-Funktionen</span>
+          <div className="flex items-center justify-between gap-4 py-3 text-sm">
+            <Label htmlFor="analytics-switch" className="cursor-pointer">
+              <span className="block font-medium">Statistik</span>
+              <span className="font-normal text-muted-foreground">Google Analytics</span>
             </Label>
-            <div className="text-green-600 text-sm font-medium">Immer aktiv</div>
+            <Switch id="analytics-switch" checked={analyticsConsent} onCheckedChange={setAnalyticsConsent} />
           </div>
-
-          {/* Analytics Cookies */}
-          <div className="flex items-center justify-between rounded-lg border p-4 shadow-sm bg-white">
-            <Label htmlFor="analytics-switch" className="flex flex-col space-y-1 cursor-pointer pr-4">
-              <span className="font-medium text-sm">Analytics & Statistiken</span>
-              <span className="text-xs text-gray-500">Helfen uns die Website zu verbessern (Google Analytics)</span>
+          <div className="flex items-center justify-between gap-4 py-3 text-sm">
+            <Label htmlFor="advertising-switch" className="cursor-pointer">
+              <span className="block font-medium">Werbung</span>
+              <span className="font-normal text-muted-foreground">Personalisierte Anzeigen über Google AdSense</span>
             </Label>
-            <Switch
-              id="analytics-switch"
-              checked={analyticsConsent}
-              onCheckedChange={setAnalyticsConsent}
-              aria-label="Analytics-Cookies aktivieren/deaktivieren"
-            />
-          </div>
-
-          {/* Advertising Cookies - Erweitert */}
-          <div className="flex items-center justify-between rounded-lg border p-4 shadow-sm bg-white">
-            <Label htmlFor="advertising-switch" className="flex flex-col space-y-1 cursor-pointer pr-4">
-              <span className="font-medium text-sm">Werbung & Personalisierung</span>
-              <span className="text-xs text-gray-500">
-                Für relevante Anzeigen und personalisierte Inhalte (Google AdSense)
-              </span>
-            </Label>
-            <Switch
-              id="advertising-switch"
-              checked={advertisingConsent}
-              onCheckedChange={setAdvertisingConsent}
-              aria-label="Werbe-Cookies aktivieren/deaktivieren"
-            />
+            <Switch id="advertising-switch" checked={advertisingConsent} onCheckedChange={setAdvertisingConsent} />
           </div>
         </div>
+      )}
 
-        <div className="space-y-3">
-          <Button onClick={acceptAll} className="w-full bg-green-600 hover:bg-green-700">
-            Alle Cookies akzeptieren
-          </Button>
-          <div className="flex space-x-3">
-            <Button 
-              variant="secondary"
-              onClick={saveSelection}
-              className="flex-1 bg-blue-600 hover:bg-blue-700 text-white" 
-            >
-              Auswahl speichern
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={acceptNecessary}
-              className="flex-1 border-gray-300 hover:bg-gray-50" 
-            >
-              Nur notwendige
-            </Button>
-          </div>
-        </div>
-
-        <p className="text-xs text-gray-400 mt-4 text-center">
-          Mehr Informationen in unserer{' '}
-          <Link to="/datenschutz" className="underline hover:text-blue-600 transition-colors">
-            Datenschutzerklärung
-          </Link>
-          {' '}und unserem{' '}
-          <Link to="/impressum" className="underline hover:text-blue-600 transition-colors">
-            Impressum
-          </Link>.
-        </p>
-      </Card>
-    </div>
+      {/* Ablehnen und Zustimmen bewusst gleichwertig gestaltet */}
+      <div className="mt-4 flex gap-2 text-sm">
+        <button type="button" onClick={acceptNecessary} className={choice}>Nur notwendige</button>
+        <button type="button" onClick={acceptAll} className={choice}>Alle akzeptieren</button>
+      </div>
+      <button
+        type="button"
+        onClick={showDetails ? saveSelection : () => setShowDetails(true)}
+        className="mt-2 min-h-[40px] w-full text-sm font-medium text-primary underline underline-offset-4 hover:text-terra"
+      >
+        {showDetails ? 'Auswahl speichern' : 'Einzeln auswählen'}
+      </button>
+    </section>
   );
 };
 

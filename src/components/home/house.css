@@ -1,0 +1,105 @@
+/* Farben und Bewegungen des Hausquerschnitts (HouseScene). */
+.house {
+  --h-green: #1a4b39;
+  --h-roof: #a1452b;
+  --h-wood: #b98a5e;
+  --h-wool: #edb64a;
+  --h-line: #3d3a33;
+  --h-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: visible;
+}
+.house * { transition: fill 0.9s, stroke 0.9s; }
+
+.house-sun { fill: #f0bd55; opacity: 0.55; transform: translateY(34px) scale(0.8); transform-origin: 528px 106px; transition: transform 1.2s var(--h-ease), opacity 1.2s; }
+[data-solar='true'] .house-sun { opacity: 1; transform: none; }
+.house-hill { fill: #c9c39c; }
+.house-earth { fill: #a98d6d; }
+[data-insulated='true'] .house-hill { fill: #a9bf95; }
+.house-tree path { stroke: #6d5138; stroke-width: 7; }
+.house-tree circle { fill: #4f7a56; }
+
+.house-room { fill: #ddd5c6; }
+.house-room-alt { fill: #d3cbbd; }
+.house-attic { fill: #c8bba6; }
+.house-cellar { fill: #b3a898; }
+[data-insulated='true'] .house-room { fill: #f3e2c0; }
+[data-insulated='true'] .house-room-alt { fill: #f7e8cb; }
+[data-insulated='true'] .house-attic { fill: #e6cfa5; }
+
+.house-wall { fill: none; stroke: #f8f3e8; stroke-width: 14; stroke-linecap: square; }
+.house-wall-thin { stroke: #f8f3e8; stroke-width: 5; }
+.house-slab { fill: none; stroke: #f8f3e8; stroke-width: 8; }
+.house-roof { fill: none; stroke: #7d4a38; stroke-width: 15; stroke-linejoin: round; stroke-linecap: round; }
+[data-insulated='true'] .house-roof { stroke: var(--h-roof); }
+.house-chimney { fill: #8c5a45; }
+
+.house-wood { fill: var(--h-wood); }
+.house-textile { fill: var(--h-green); }
+.house-cushion { fill: #2c6650; }
+.house-paper { fill: #fbf7ee; }
+.house-door { fill: #8a5f3b; }
+.house-knob { fill: var(--h-wool); }
+.house-lamp { fill: #f0bd55; }
+.house-line { fill: none; stroke: var(--h-line); stroke-width: 2; stroke-linecap: round; opacity: 0.65; }
+
+.house-pane { fill: #a7b2ab; }
+.house-frame { fill: none; stroke: #7b6a55; stroke-width: 4; }
+.house-bars { stroke: #7b6a55; stroke-width: 3; transition: opacity 0.5s; }
+.house-shine { stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 40; stroke-dashoffset: 40; opacity: 0.8; transition: stroke-dashoffset 0.9s 0.3s; }
+[data-glazed='true'] .house-pane { fill: #9fd3dc; }
+[data-glazed='true'] .house-frame { stroke: #23322c; stroke-width: 5; }
+[data-glazed='true'] .house-bars { opacity: 0; }
+[data-glazed='true'] .house-shine { stroke-dashoffset: 0; }
+
+/* Dämmung wächst entlang der Bauteile */
+.house-insulation path { fill: none; stroke: var(--h-wool); stroke-width: 12; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.3s var(--h-ease); }
+[data-insulated='true'] .house-insulation path { stroke-dashoffset: 0; }
+
+/* Entweichende Wärme */
+.house-loss { opacity: 1; transition: opacity 0.9s; }
+.house-loss path { fill: none; stroke: #c4522f; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 0.55 1; animation: house-loss 2.6s linear infinite; }
+[data-insulated='true'] .house-loss { opacity: 0.3; }
+[data-glazed='true'] .house-loss { opacity: 0; }
+@keyframes house-loss { from { stroke-dashoffset: 0.55; } to { stroke-dashoffset: -1; } }
+
+.house-smoke { transition: opacity 0.9s; }
+.house-smoke circle { fill: #8f887c; animation: house-smoke 4.5s ease-out infinite; transform-origin: 276px 78px; }
+.house-smoke circle:nth-child(2) { animation-delay: -1.5s; }
+.house-smoke circle:nth-child(3) { animation-delay: -3s; }
+@keyframes house-smoke {
+  from { transform: none; opacity: 0.6; }
+  to { transform: translate(34px, -52px) scale(2); opacity: 0; }
+}
+
+.house-pipe { fill: none; stroke: #8b6f5c; stroke-width: 5; }
+.house-flue, .house-boiler, .house-tank, .house-heatpump { transition: opacity 0.7s, transform 0.9s var(--h-ease); }
+.house-boiler rect { fill: #8c4a36; }
+.house-flame { fill: #f3a63f; transform-origin: 276px 532px; animation: house-flame 0.9s ease-in-out infinite alternate; }
+@keyframes house-flame { to { transform: scale(0.88, 1.08); } }
+.house-tank { opacity: 0; transform: translateY(14px); }
+.house-tank rect { fill: #e6ece6; stroke: var(--h-green); stroke-width: 3; }
+.house-heatpump { opacity: 0; transform: translateX(60px); }
+.house-heatpump rect { fill: #f8f3e8; stroke: var(--h-green); stroke-width: 3; }
+.house-heatpump .house-pipe { stroke: #cf6a44; }
+.house-grille { fill: #d8e2da; stroke: var(--h-green); stroke-width: 2.5; }
+.house-fan { fill: var(--h-green); transform-origin: 526px 443px; }
+[data-heatpump='true'] .house-flue, [data-heatpump='true'] .house-boiler, [data-heatpump='true'] .house-smoke { opacity: 0; }
+[data-heatpump='true'] .house-tank, [data-heatpump='true'] .house-heatpump { opacity: 1; transform: none; }
+[data-heatpump='true'] .house-fan { animation: house-fan 2.2s linear infinite; }
+@keyframes house-fan { to { transform: rotate(360deg); } }
+
+.house-solar g { opacity: 0; transform: translateY(-46px); transition: transform 0.8s var(--h-ease), opacity 0.4s; }
+.house-solar rect { fill: #1d3a5c; stroke: #0f2238; stroke-width: 1.5; }
+.house-solar path { stroke: #7ea6c9; stroke-width: 1.5; }
+[data-solar='true'] .house-solar g { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .house-loss path, .house-smoke circle, .house-flame, .house-fan { animation: none !important; }
+}
+
+/* Bühne: vom fahlen Wintertag zum klaren Himmel */
+.house-stage { background-color: #dcd6c6; transition: background-color 1.2s; }
+.house-stage[data-step='1'] { background-color: #dfe0cd; }
+.house-stage[data-step='2'] { background-color: #d6e2d6; }
+.house-stage[data-step='3'] { background-color: #cce2de; }
+.house-stage[data-step='4'] { background-color: #bfe0e6; }

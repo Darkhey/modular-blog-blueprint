@@ -1,4 +1,5 @@
 
+import HouseLogo from './HouseLogo';
 import { Link } from 'react-router-dom';
 import { Mail, Instagram, Facebook } from 'lucide-react';
 import { siteConfig } from '@/config/site.config';
@@ -6,7 +7,7 @@ import { calculatorsCatalog } from '@/data/calculatorsCatalog';
 
 const Footer = () => {
   return (
-    <footer className="bg-gray-900 text-white">
+    <footer className="bg-[#0c241b] text-white">
       {/* Footer Banner Ad */}
       {/* Auto Ads are handled via AdSense dashboard - no manual banner code needed */}
 
@@ -15,15 +16,13 @@ const Footer = () => {
           {/* Brand Column */}
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center space-x-2 mb-4">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-blue-500 flex items-center justify-center">
-                <span className="text-white font-bold">S&S</span>
-              </div>
+              <HouseLogo className="h-10 w-10 shrink-0" wall="fill-white" />
               <div>
-                <h3 className="text-xl font-bold">{siteConfig.projectName}</h3>
-                <p className="text-gray-400 text-sm">{siteConfig.tagline}</p>
+                <h3 className="font-display text-xl font-bold">{siteConfig.projectName}</h3>
+                <p className="text-stone-300 text-sm">{siteConfig.tagline}</p>
               </div>
             </div>
-            <p className="text-gray-400 max-w-md">
+            <p className="text-stone-300 max-w-md">
               Ihr vertrauensvoller Ratgeber für energieeffiziente Sanierung, Modernisierung 
               und nachhaltige Kosteneinsparung im Eigenheim.
             </p>
@@ -37,7 +36,7 @@ const Footer = () => {
                 <li key={item.name}>
                   <Link 
                     to={item.href} 
-                    className="text-gray-400 hover:text-white transition-colors"
+                    className="text-stone-300 hover:text-white transition-colors"
                   >
                     {item.name}
                   </Link>
@@ -46,7 +45,7 @@ const Footer = () => {
               <li>
                 <Link 
                   to="/smart-home-produkte" 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-stone-300 hover:text-white transition-colors"
                 >
                   Smart Home Produkte
                 </Link>
@@ -54,7 +53,7 @@ const Footer = () => {
               <li>
                 <Link 
                   to="/sanierungscheck" 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-stone-300 hover:text-white transition-colors"
                 >
                   Sanierungscheck
                 </Link>
@@ -62,7 +61,7 @@ const Footer = () => {
               <li>
                 <Link 
                   to="/foerdermittel/regional" 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-stone-300 hover:text-white transition-colors"
                 >
                   Regionale Förderung
                 </Link>
@@ -70,7 +69,7 @@ const Footer = () => {
               <li>
                 <Link 
                   to="/glossar" 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-stone-300 hover:text-white transition-colors"
                 >
                   Glossar
                 </Link>
@@ -78,25 +77,25 @@ const Footer = () => {
               <li>
                 <Link 
                   to="/kostenrechner" 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-stone-300 hover:text-white transition-colors"
                 >
                   Kostenrechner
                 </Link>
               </li>
               <li>
-                <Link to="/referenzen" className="text-gray-400 hover:text-white transition-colors">Referenzen</Link>
+                <Link to="/referenzen" className="text-stone-300 hover:text-white transition-colors">Referenzen</Link>
               </li>
               <li>
-                <Link to="/sanierungschecklisten" className="text-gray-400 hover:text-white transition-colors">Sanierungschecklisten</Link>
+                <Link to="/sanierungschecklisten" className="text-stone-300 hover:text-white transition-colors">Sanierungschecklisten</Link>
               </li>
               <li>
-                <Link to="/kellersanierung" className="text-gray-400 hover:text-white transition-colors">Kellersanierung</Link>
+                <Link to="/kellersanierung" className="text-stone-300 hover:text-white transition-colors">Kellersanierung</Link>
               </li>
               <li>
-                <Link to="/dachausbau" className="text-gray-400 hover:text-white transition-colors">Dachausbau</Link>
+                <Link to="/dachausbau" className="text-stone-300 hover:text-white transition-colors">Dachausbau</Link>
               </li>
               <li>
-                <Link to="/gartengestaltung" className="text-gray-400 hover:text-white transition-colors">Gartengestaltung</Link>
+                <Link to="/gartengestaltung" className="text-stone-300 hover:text-white transition-colors">Gartengestaltung</Link>
               </li>
             </ul>
           </div>
@@ -107,7 +106,7 @@ const Footer = () => {
             <ul className="space-y-2">
               {calculatorsCatalog.slice(0, 7).map((c) => (
                 <li key={c.id}>
-                  <Link to={c.route} className="text-gray-400 hover:text-white transition-colors">
+                  <Link to={c.route} className="text-stone-300 hover:text-white transition-colors">
                     {c.title}
                   </Link>
                 </li>
@@ -125,19 +124,28 @@ const Footer = () => {
             <h4 className="font-semibold mb-4">Rechtliches</h4>
             <ul className="space-y-2 mb-6">
               <li>
-                <Link to={siteConfig.socialLinks.impressum} className="text-gray-400 hover:text-white transition-colors">
+                <Link to={siteConfig.socialLinks.impressum} className="text-stone-300 hover:text-white transition-colors">
                   Impressum
                 </Link>
               </li>
               <li>
-                <Link to={siteConfig.socialLinks.datenschutz} className="text-gray-400 hover:text-white transition-colors">
+                <Link to={siteConfig.socialLinks.datenschutz} className="text-stone-300 hover:text-white transition-colors">
                   Datenschutz
                 </Link>
               </li>
               <li>
-                <Link to={siteConfig.socialLinks.kontakt} className="text-gray-400 hover:text-white transition-colors">
+                <Link to={siteConfig.socialLinks.kontakt} className="text-stone-300 hover:text-white transition-colors">
                   Kontakt
                 </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('open-cookie-settings'))}
+                  className="text-stone-300 hover:text-white transition-colors"
+                >
+                  Cookie-Einstellungen
+                </button>
               </li>
             </ul>
 
@@ -146,7 +154,7 @@ const Footer = () => {
               {siteConfig.socialLinks.newsletter && (
                 <Link 
                   to={siteConfig.socialLinks.newsletter} 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-stone-300 hover:text-white transition-colors"
                   aria-label="Newsletter abonnieren"
                 >
                   <Mail size={20} aria-hidden="true" />
@@ -155,7 +163,7 @@ const Footer = () => {
               {siteConfig.socialLinks.instagram && (
                 <a 
                   href={siteConfig.socialLinks.instagram} 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-stone-300 hover:text-white transition-colors"
                   aria-label="Besuchen Sie uns auf Instagram"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -166,7 +174,7 @@ const Footer = () => {
               {siteConfig.socialLinks.facebook && (
                 <a 
                   href={siteConfig.socialLinks.facebook} 
-                  className="text-gray-400 hover:text-white transition-colors"
+                  className="text-stone-300 hover:text-white transition-colors"
                   aria-label="Besuchen Sie uns auf Facebook"
                   target="_blank"
                   rel="noopener noreferrer"
@@ -178,7 +186,7 @@ const Footer = () => {
           </div>
         </div>
 
-        <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+        <div className="border-t border-gray-800 mt-8 pt-8 text-center text-stone-300">
           <p>&copy; {new Date().getFullYear()} {siteConfig.projectName}. Alle Rechte vorbehalten.</p>
           <p className="mt-2 text-xs"><a href="https://ahansdampf.de" rel="nofollow" className="underline underline-offset-4">Website: A Hansdampf</a></p>
         </div>

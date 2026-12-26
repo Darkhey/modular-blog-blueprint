@@ -1,7 +1,8 @@
 
 import { useState, useEffect, forwardRef, ElementRef, ComponentPropsWithoutRef } from 'react';
-import { Link } from 'react-router-dom';
-import { Zap, Menu, Search } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import HouseLogo from './HouseLogo';
+import { Menu, Search, X } from 'lucide-react';
 import { siteConfig } from '@/config/site.config';
 import { calculatorsCatalog, calculatorCategories } from '@/data/calculatorsCatalog';
 import { supabase } from '@/integrations/supabase/client';
@@ -52,6 +53,10 @@ const Header = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<{ role: string } | null>(null);
   const [scrolled, setScrolled] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  useEffect(() => setSearchOpen(false), [pathname]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -126,24 +131,19 @@ const Header = () => {
       <header
         role="banner"
         className={cn(
-          "sticky top-0 z-50 border-b transition-all duration-300",
+          "theme-haus sticky top-0 z-50 border-b text-foreground transition-[background-color,box-shadow,border-color] duration-300",
           scrolled
-            ? "bg-background/95 backdrop-blur-md shadow-sm border-border"
-            : "bg-background/80 backdrop-blur-sm border-transparent"
+            ? "bg-background shadow-sm border-border"
+            : "bg-background border-transparent"
         )}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <Link to="/" className="flex items-center gap-2.5 group" aria-label="Sanieren & Sparen – Startseite">
-              <div className="relative">
-                <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-glow">
-                  <Zap className="text-primary-foreground w-5 h-5" />
-                </div>
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-amber-400 rounded-full animate-pulse" />
-              </div>
+              <HouseLogo className="h-10 w-10 shrink-0" />
               <span className="flex flex-col leading-none">
-                <span className="text-[15px] sm:text-base font-extrabold tracking-tight text-foreground">
-                  Sanieren <span className="text-primary">&amp;</span> Sparen
+                <span className="font-display text-base sm:text-lg font-bold tracking-tight text-foreground">
+                  Sanieren <span className="text-terra">&amp;</span> Sparen
                 </span>
                 <span className="hidden sm:block text-[11px] font-medium text-muted-foreground">
                   Ratgeber &amp; Rechner
@@ -153,14 +153,23 @@ const Header = () => {
 
             {/* Mobile actions */}
             <div className="flex items-center gap-1 lg:hidden">
-
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-11 w-11"
+                aria-label={searchOpen ? 'Suche schließen' : 'Suche öffnen'}
+                aria-expanded={searchOpen}
+                onClick={() => setSearchOpen((open) => !open)}
+              >
+                {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+              </Button>
               <Sheet>
                 <SheetTrigger asChild>
                   <Button variant="ghost" size="icon" className="h-11 w-11" aria-label="Menü öffnen">
                     <Menu className="w-6 h-6" />
                   </Button>
                 </SheetTrigger>
-              <SheetContent side="left" className="pt-10">
+              <SheetContent side="left" className="theme-haus overflow-y-auto pt-10 text-foreground">
                 <nav className="flex flex-col space-y-4">
                   {siteConfig.navigation.map((item) => (
                     'isDropdown' in item && item.isDropdown ? (
@@ -341,7 +350,7 @@ const Header = () => {
             </nav>
           </div>
 
-          <HeaderSearchBar />
+          {searchOpen && <HeaderSearchBar />}
         </div>
 
       </header>
