@@ -186,7 +186,7 @@ async function pickRefreshCandidate(supabase: any) {
     return { post, score: p.impressions * positionBonus * ctrPenalty, perf: p };
   });
 
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort((a: { score: number }, b: { score: number }) => b.score - a.score);
   const best = scored[0];
   if (!best || best.score <= 0) return null;
   return best;
